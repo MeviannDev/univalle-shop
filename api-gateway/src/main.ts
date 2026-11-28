@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule, ObserveInstrument } from './app.module.js';
+import './proxy/register-catalog-search-proxies.js';
 import { loadAppConfig } from './config/app-config.js';
 
 async function bootstrap() {

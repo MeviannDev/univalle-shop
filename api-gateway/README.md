@@ -43,3 +43,14 @@ exponer directamente los servicios backend.
 La telemetría de NestJS Observe está desactivada si no se configuran credenciales.
 Para habilitarla, define `OBSERVE_APP_KEY` y `OBSERVE_APP_SECRET` con credenciales
 válidas de Observe; ambas variables deben estar presentes.
+
+## Servicios de catálogo y búsqueda
+
+- `GET /products` y las demás rutas `/products/...` se reenvían a
+  `CATALOG_SERVICE_URL` (por defecto, `http://localhost:3006`).
+- `GET /search` y las rutas `/search/...` se reenvían a `SEARCH_SERVICE_URL`
+  (por defecto, `http://localhost:3007`).
+
+Ambas variables aceptan URLs absolutas HTTP o HTTPS. El gateway conserva el
+método, la ruta, los parámetros de consulta, el cuerpo y el encabezado
+`Authorization`.
