@@ -25,7 +25,7 @@ describe('UsersProxyService', () => {
         'idempotency-key': 'checkout-key',
       },
       body: { email: 'user@example.com', password: 'secret' },
-    } as Request;
+    } as unknown as Request;
 
     await service.forward(request);
 
