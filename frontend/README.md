@@ -1,16 +1,51 @@
-# React + Vite
+# Univalle Shop — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Landing de presentación de Univalle Shop, construida con React, TypeScript, Vite y CSS propio.
 
-Currently, two official plugins are available:
+## Desarrollo
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev
+```
 
-## React Compiler
+## Validación
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm run typecheck
+npm run lint
+npm run build
+```
 
-## Expanding the Oxlint configuration
+## Estructura
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- `src/features/users/pages`: páginas públicas y de cuenta.
+- `src/features/users/components/landing`: componentes de la landing.
+- `src/assets/styles`: estilos globales de la experiencia.
+
+## Identidad visual
+
+Usa esta paleta y estos criterios como referencia para las nuevas páginas:
+
+| Rol | Color | Uso |
+| --- | --- | --- |
+| Primario | Granate `#a51d35` | Marca, llamadas a la acción, enlaces y elementos destacados. |
+| Primario oscuro | `#7f172b` | Estados con mayor contraste y énfasis sobre fondos claros. |
+| Acento secundario | Dorado cálido `#d59a39` | Detalles puntuales y foco visible del teclado. |
+| Fondo | Marfil `#fbfaf7` | Fondo principal, cálido y de bajo contraste. |
+| Texto principal | `#242323` | Títulos y contenido. |
+| Texto secundario | `#716f6b` | Descripciones y contenido de menor jerarquía. |
+| Bordes | `#e8e4de` | Separadores y contornos sutiles. |
+
+El CSS define los colores base como variables (`--color-red`, `--color-red-dark`,
+`--color-ink`, `--color-muted`, `--color-paper` y `--color-line`). Reutilízalas
+en vez de introducir tonos similares. La tipografía es `'Segoe UI', Arial,
+sans-serif`, con jerarquía clara entre títulos, texto y etiquetas.
+
+El estilo es limpio, cálido y práctico: superficies claras, espacio generoso,
+contenedores centrados de hasta `1120px`, bordes suaves y sombras discretas.
+Reserva el granate para acciones y énfasis; usa el dorado con moderación. Mantén
+el foco de teclado claramente visible y conserva el comportamiento adaptable a
+móvil.
+
+El acceso, inicio de sesión y registro se conectarán en una etapa posterior.

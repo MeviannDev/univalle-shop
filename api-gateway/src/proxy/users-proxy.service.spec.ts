@@ -23,7 +23,7 @@ describe('UsersProxyService', () => {
         'content-type': 'application/json',
       },
       body: { email: 'user@example.com', password: 'secret' },
-    } as Request;
+    } as unknown as Request;
 
     await service.forward(request);
 
