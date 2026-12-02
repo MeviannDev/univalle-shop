@@ -1,24 +1,26 @@
 import { useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { AuthApiError, loginUser } from '../api/auth-api'
 import { AuthLayout } from '../components/AuthLayout'
+import { useAuth } from '../context/useAuth'
 
 export function LoginPage() {
+  const { login } = useAuth()
+  const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
-  const [welcome, setWelcome] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
-    setWelcome('')
     setIsSubmitting(true)
 
     try {
       const result = await loginUser(email.trim(), password)
-      sessionStorage.setItem('accessToken', result.accessToken)
-      setWelcome(`¡Hola, ${result.user.firstName}! Iniciaste sesión correctamente.`)
+      login(result)
+      navigate('/shop', { replace: true })
     } catch (submitError) {
       setError(getLoginErrorMessage(submitError))
     } finally {
@@ -69,11 +71,6 @@ export function LoginPage() {
             {error}
           </p>
         )}
-        {welcome && (
-          <p className="auth-feedback auth-feedback-success" role="status">
-            {welcome}
-          </p>
-        )}
 
         <button className="auth-submit" type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Iniciando sesión…' : 'Iniciar sesión'}
@@ -81,7 +78,7 @@ export function LoginPage() {
       </form>
 
       <div className="auth-footer">
-        ¿Aún no tienes cuenta? <a href="/registro">Regístrate</a>
+        ¿Aún no tienes cuenta? <Link to="/registro">Regístrate</Link>
       </div>
     </AuthLayout>
   )

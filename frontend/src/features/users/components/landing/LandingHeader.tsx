@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 function BrandMark() {
   return (
     <a className="brand" href="#inicio" aria-label="Univalle Shop, inicio">
@@ -25,12 +27,12 @@ export function LandingHeader() {
           <a href="#como-funciona">Cómo funciona</a>
         </nav>
         <div className="header-actions">
-          <a className="button button-quiet" href="/login">
+          <Link className="button button-quiet" to="/login">
             Iniciar sesión
-          </a>
-          <a className="button button-small" href="/registro">
+          </Link>
+          <Link className="button button-small" to="/registro">
             Registrarme
-          </a>
+          </Link>
         </div>
       </div>
     </header>

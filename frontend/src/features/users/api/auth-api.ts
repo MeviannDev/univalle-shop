@@ -24,10 +24,16 @@ interface RegisterResponse {
 
 export interface LoginResponse {
   accessToken: string
-  user: {
-    firstName: string
-    lastName: string
-  }
+  user: AuthenticatedUser
+}
+
+export interface AuthenticatedUser {
+  id: string
+  email: string
+  firstName: string
+  lastName: string
+  role: 'CUSTOMER' | 'ADMIN'
+  status: 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED'
 }
 
 export class AuthApiError extends Error {
@@ -62,28 +68,41 @@ export async function loginUser(
   if (
     !isRecord(result) ||
     typeof result.accessToken !== 'string' ||
-    !isRecord(result.user) ||
-    typeof result.user.firstName !== 'string' ||
-    typeof result.user.lastName !== 'string'
+    !isAuthenticatedUser(result.user)
   ) {
     throw new Error('El servicio devolvió una respuesta de inicio de sesión inválida.')
   }
   return {
     accessToken: result.accessToken,
-    user: {
-      firstName: result.user.firstName,
-      lastName: result.user.lastName,
-    },
+    user: result.user,
   }
 }
 
+export async function getCurrentUser(
+  accessToken: string,
+): Promise<AuthenticatedUser> {
+  const result = await requestJson('/users/me', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  })
+  if (!isAuthenticatedUser(result)) {
+    throw new Error('El servicio devolvió un perfil de usuario inválido.')
+  }
+  return result
+}
+
 async function postJson(path: string, body: unknown): Promise<unknown> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  return requestJson(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+}
 
+async function requestJson(
+  path: string,
+  init: RequestInit,
+): Promise<unknown> {
+  const response = await fetch(`${API_BASE_URL}${path}`, init)
   const responseText = await response.text()
   let responseBody: unknown
   if (responseText) {
@@ -119,4 +138,19 @@ function getErrorMessage(body?: ApiErrorBody): string {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
+}
+
+function isAuthenticatedUser(value: unknown): value is AuthenticatedUser {
+  if (!isRecord(value)) return false
+
+  return (
+    typeof value.id === 'string' &&
+    typeof value.email === 'string' &&
+    typeof value.firstName === 'string' &&
+    typeof value.lastName === 'string' &&
+    (value.role === 'CUSTOMER' || value.role === 'ADMIN') &&
+    (value.status === 'PENDING_VERIFICATION' ||
+      value.status === 'ACTIVE' ||
+      value.status === 'SUSPENDED')
+  )
 }
