@@ -1,6 +1,6 @@
 # Univalle Shop — Frontend
 
-Landing de presentación de Univalle Shop, construida con React, TypeScript, Vite y CSS propio.
+Frontend de Univalle Shop, construido con React, TypeScript, Vite y CSS propio.
 
 ## Desarrollo
 
@@ -48,4 +48,24 @@ Reserva el granate para acciones y énfasis; usa el dorado con moderación. Mant
 el foco de teclado claramente visible y conserva el comportamiento adaptable a
 móvil.
 
-El acceso, inicio de sesión y registro se conectarán en una etapa posterior.
+## Acceso y registro
+
+La landing enlaza al inicio de sesión (`/login`) y al registro (`/registro`).
+Ambos formularios consumen `POST /auth/login` y `POST /auth/register` a través
+del API Gateway. En desarrollo, Vite reenvía `/api/*` a
+`http://localhost:3000/*`; inicia el Gateway y Users Service para usar los
+formularios. En otro entorno, define `VITE_API_BASE_URL` con la URL base del
+Gateway (sin el prefijo `/api`) y configura el mismo origen para servir el
+frontend. El Gateway actual no habilita CORS; para usar orígenes distintos,
+configura CORS en el proxy de despliegue o añade una política de orígenes
+permitidos al Gateway.
+
+El registro requiere correo institucional, nombres, apellidos, tipo de
+vinculación (estudiante o docente) y una contraseña de al menos 8 caracteres
+con mayúscula, número y símbolo. El servicio crea siempre la cuenta con rol
+`CUSTOMER`; los roles administrativos no se asignan desde el registro. Teléfono
+y consentimiento de marketing son opcionales. La cuenta queda pendiente hasta
+verificar el enlace enviado al correo; el inicio de sesión solo funciona después
+de verificarla. El enlace vence en 24 horas y es de un solo uso. Para desarrollo
+local, Users Service requiere un servidor SMTP disponible, como Mailpit; los
+mensajes capturados se consultan en `http://localhost:8025`.

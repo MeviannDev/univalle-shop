@@ -1,7 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { LandingPage } from './features/users/pages/LandingPage'
+import { App } from './app/App'
 
+import './assets/styles/auth.css'
 import './assets/styles/landing.css'
 
 const rootElement = document.getElementById('root')
@@ -12,6 +13,6 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <LandingPage />
+    <App />
   </StrictMode>,
 )
