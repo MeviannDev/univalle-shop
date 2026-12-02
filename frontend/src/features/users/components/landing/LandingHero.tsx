@@ -80,11 +80,11 @@ export function LandingHero() {
           en el campus. Una tienda creada pensando en ti.
         </p>
         <div className="hero-actions">
-          <a className="button button-primary" href="#acceso">
+          <a className="button button-primary" href="/login">
             Iniciar sesión
             <span aria-hidden="true">↗</span>
           </a>
-          <a className="button button-outline" href="#acceso">
+          <a className="button button-outline" href="/registro">
             Registrarme
           </a>
         </div>

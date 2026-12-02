@@ -8,6 +8,11 @@ export default defineConfig({
     proxy: {
       '/products': 'http://localhost:3000',
       '/search': 'http://localhost:3000',
+      '/api': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ''),
+      },
     },
   },
 })
