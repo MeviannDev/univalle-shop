@@ -1,6 +1,7 @@
 # Univalle Shop — Frontend
 
-Frontend de Univalle Shop, construido con React, TypeScript, Vite y CSS propio.
+Landing principal y catálogo de Univalle Shop, construidos con React,
+TypeScript, Vite y CSS propio.
 
 ## Desarrollo
 
@@ -21,7 +22,22 @@ npm run build
 
 - `src/features/users/pages`: páginas públicas y de cuenta.
 - `src/features/users/components/landing`: componentes de la landing.
+- `src/features/catalog/pages`: página y estilos del catálogo.
+- `src/features/catalog/api`: consumo del API de catálogo.
+- `src/features/search/api`: consumo del API de búsqueda.
 - `src/assets/styles`: estilos globales de la experiencia.
+
+## Catálogo y búsqueda
+
+La landing principal está en `/` y el catálogo en `/catalog.html`. El catálogo
+obtiene productos desde `GET /products` y envía las búsquedas a
+`GET /search?q=...`, ambas rutas a través del API Gateway local (`localhost:3000`).
+El proxy de desarrollo está configurado en `vite.config.js`.
+
+Para cargar resultados, el gateway, `catalog-service` y `search-service` deben
+estar activos. Catalog registra altas, cambios y eliminaciones en un outbox
+transaccional y Search actualiza su índice con reintentos; los productos
+existentes también se indexan al iniciar Catalog.
 
 ## Identidad visual
 

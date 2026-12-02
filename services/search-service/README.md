@@ -65,10 +65,10 @@ La operación es idempotente: crea o actualiza el producto indexado.
 DELETE /internal/search/products/:productId
 ```
 
-El Servicio de Catálogo debe sincronizar altas, cambios y eliminaciones con
-estos endpoints. Las rutas `/internal` no se exponen por el endpoint público
-del API Gateway; antes de desplegar en un entorno compartido, deben protegerse
-y quedar accesibles solo entre servicios en una red privada.
+El Servicio de Catálogo sincroniza altas, cambios y eliminaciones con estos
+endpoints mediante un outbox transaccional con reintentos. Las rutas `/internal`
+no se exponen por el endpoint público del API Gateway; deben quedar accesibles
+solo entre servicios en una red privada.
 
 ## Ejecutar localmente
 

@@ -22,12 +22,18 @@ import {
   ProductSchema,
   type ProductDocument,
 } from '../src/catalog/infrastructure/persistence/mongo/product.schema.js';
+import {
+  SearchIndexOutboxMongoSchema,
+  SearchIndexOutboxSchema,
+  type SearchIndexOutboxDocument,
+} from '../src/catalog/infrastructure/persistence/mongo/search-index-outbox.schema.js';
 
 describe('MongoInventoryReservationRepository', () => {
   let replicaSet: MongoMemoryReplSet;
   let connection: Connection;
   let products: Model<ProductDocument>;
   let reservations: Model<InventoryReservationDocument>;
+  let searchIndexOutbox: Model<SearchIndexOutboxDocument>;
   let repository: MongoInventoryReservationRepository;
   let app: INestApplication<App>;
   let productId: string;
@@ -51,7 +57,15 @@ describe('MongoInventoryReservationRepository', () => {
       InventoryReservationSchema.name,
       InventoryReservationMongoSchema,
     );
-    await Promise.all([products.init(), reservations.init()]);
+    searchIndexOutbox = connection.model<SearchIndexOutboxDocument>(
+      SearchIndexOutboxSchema.name,
+      SearchIndexOutboxMongoSchema,
+    );
+    await Promise.all([
+      products.init(),
+      reservations.init(),
+      searchIndexOutbox.init(),
+    ]);
     repository = new MongoInventoryReservationRepository(
       products,
       reservations,
@@ -86,6 +100,7 @@ describe('MongoInventoryReservationRepository', () => {
     await Promise.all([
       products.deleteMany({}).exec(),
       reservations.deleteMany({}).exec(),
+      searchIndexOutbox.deleteMany({}).exec(),
     ]);
     const product = await products.create({
       name: 'Producto de prueba',
@@ -221,6 +236,8 @@ describe('MongoInventoryReservationRepository', () => {
     const productsRepository = new MongoProductRepository(
       products,
       reservations,
+      searchIndexOutbox,
+      connection,
     );
     await repository.reserve({
       reservationId: 'checkout-protected',

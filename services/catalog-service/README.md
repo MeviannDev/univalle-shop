@@ -23,6 +23,12 @@ puerto `ProductRepository`, y NestJS enlaza ese puerto con
 `MongoProductRepository`. Así se pueden cambiar el transporte o la base de
 datos sin trasladar reglas de negocio al controlador o al esquema.
 
+Los cambios de productos se guardan junto con un evento en el outbox de MongoDB.
+Un worker reintenta la sincronización con el índice de Search y realiza una
+carga inicial de productos existentes al iniciar. Configura
+`SEARCH_SERVICE_URL` con la URL accesible desde Catalog; por defecto es
+`http://localhost:3007`.
+
 ## Ejecutar localmente
 
 Requiere Node.js 22 o superior. Copia `.env.example` a `.env` y ejecuta:
