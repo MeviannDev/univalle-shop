@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import type { ClientSession, Connection, Model } from 'mongoose';
 import {
   Product,
   ProductHasActiveReservationsError,
@@ -13,6 +13,11 @@ import {
   InventoryReservationSchema,
   type InventoryReservationDocument,
 } from './inventory-reservation.schema.js';
+import {
+  SearchIndexOutboxSchema,
+  SearchIndexOutboxStatus,
+  type SearchIndexOutboxDocument,
+} from './search-index-outbox.schema.js';
 
 @Injectable()
 export class MongoProductRepository implements ProductRepository {
@@ -21,11 +26,35 @@ export class MongoProductRepository implements ProductRepository {
     private readonly productModel: Model<ProductDocument>,
     @InjectModel(InventoryReservationSchema.name)
     private readonly reservationModel: Model<InventoryReservationDocument>,
+    @InjectModel(SearchIndexOutboxSchema.name)
+    private readonly searchIndexOutboxModel: Model<SearchIndexOutboxDocument>,
+    @InjectConnection()
+    private readonly connection: Connection,
   ) {}
 
   async create(data: CreateProductData): Promise<Product> {
-    const document = await this.productModel.create(data);
-    return this.toDomain(document);
+    const session = await this.connection.startSession();
+    let document: ProductDocument | undefined;
+
+    try {
+      await session.withTransaction(async () => {
+        const [created] = await this.productModel.create([data], { session });
+        if (!created) {
+          throw new Error('Catalog no pudo registrar el producto.');
+        }
+
+        await this.enqueueSearchSync(created._id.toString(), session);
+        document = created;
+      });
+
+      if (!document) {
+        throw new Error('Catalog no devolvió el producto creado.');
+      }
+
+      return this.toDomain(document);
+    } finally {
+      await session.endSession();
+    }
   }
 
   async findAll(): Promise<Product[]> {
@@ -42,26 +71,87 @@ export class MongoProductRepository implements ProductRepository {
   }
 
   async update(id: string, data: UpdateProductData): Promise<Product | null> {
-    const document = await this.productModel
-      .findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true })
-      .exec();
-    return document ? this.toDomain(document) : null;
+    const session = await this.connection.startSession();
+    let document: ProductDocument | null = null;
+
+    try {
+      await session.withTransaction(async () => {
+        document = await this.productModel
+          .findByIdAndUpdate(
+            id,
+            { $set: data },
+            { new: true, runValidators: true, session },
+          )
+          .exec();
+
+        if (document) {
+          await this.enqueueSearchSync(id, session);
+        }
+      });
+
+      return document ? this.toDomain(document) : null;
+    } finally {
+      await session.endSession();
+    }
   }
 
   async delete(id: string): Promise<boolean> {
-    const hasActiveReservation = await this.reservationModel
-      .exists({ productId: id, status: { $in: ['RESERVED', 'COMMITTED'] } })
-      .exec();
-    if (hasActiveReservation) {
-      throw new ProductHasActiveReservationsError();
+    const session = await this.connection.startSession();
+    let deleted = false;
+
+    try {
+      await session.withTransaction(async () => {
+        const hasActiveReservation = await this.reservationModel
+          .exists({
+            productId: id,
+            status: { $in: ['RESERVED', 'COMMITTED'] },
+          })
+          .session(session)
+          .exec();
+        if (hasActiveReservation) {
+          throw new ProductHasActiveReservationsError();
+        }
+
+        const result = await this.productModel
+          .deleteOne(
+            { _id: id, reservedStock: { $in: [0, null] } },
+            { session },
+          )
+          .exec();
+        deleted = result.deletedCount === 1;
+
+        if (deleted) {
+          await this.enqueueSearchSync(id, session);
+        }
+      });
+
+      return deleted;
+    } finally {
+      await session.endSession();
     }
+  }
 
-    const result = await this.productModel
-      .deleteOne({ _id: id, reservedStock: { $in: [0, null] } })
+  private async enqueueSearchSync(
+    productId: string,
+    session: ClientSession,
+  ): Promise<void> {
+    await this.searchIndexOutboxModel
+      .updateOne(
+        { productId },
+        {
+          $set: {
+            status: SearchIndexOutboxStatus.PENDING,
+            attempts: 0,
+            nextAttemptAt: new Date(),
+            lockedAt: null,
+            lastError: null,
+          },
+          $inc: { generation: 1 },
+          $setOnInsert: { productId },
+        },
+        { upsert: true, session },
+      )
       .exec();
-    if (result.deletedCount === 1) return true;
-
-    return false;
   }
 
   private toDomain(document: ProductDocument): Product {

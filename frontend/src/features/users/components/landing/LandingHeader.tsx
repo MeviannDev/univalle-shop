@@ -23,6 +23,7 @@ export function LandingHeader() {
         <nav className="main-nav" aria-label="Navegación principal">
           <a href="#inicio">Inicio</a>
           <a href="#como-funciona">Cómo funciona</a>
+          <a href="/catalog.html">Catálogo</a>
         </nav>
         <div className="header-actions">
           <a className="button button-quiet" href="#acceso">

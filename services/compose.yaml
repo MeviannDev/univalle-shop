@@ -147,6 +147,7 @@ services:
       NODE_ENV: ${NODE_ENV:-development}
       PORT: 3006
       MONGODB_URI: mongodb://mongodb-catalog:27017/univalle_catalog?replicaSet=rs0
+      SEARCH_SERVICE_URL: http://search-service:3000
       INTERNAL_SERVICE_API_KEY: ${INTERNAL_SERVICE_API_KEY:-development-only-internal-api-key-change-before-deploy}
     healthcheck:
       test:
@@ -298,6 +299,10 @@ services:
       context: ../api-gateway
     restart: unless-stopped
     depends_on:
+      catalog-service:
+        condition: service_healthy
+      search-service:
+        condition: service_healthy
       users-service:
         condition: service_healthy
       orders-service:
@@ -309,6 +314,8 @@ services:
       PORT: 3000
       USERS_SERVICE_URL: http://users-service:3002
       ORDERS_SERVICE_URL: http://orders-service:3001/api
+      CATALOG_SERVICE_URL: http://catalog-service:3006
+      SEARCH_SERVICE_URL: http://search-service:3000
     healthcheck:
       test:
         [

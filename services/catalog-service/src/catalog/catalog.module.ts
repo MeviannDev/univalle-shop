@@ -32,6 +32,11 @@ import {
   ProductMongoSchema,
   ProductSchema,
 } from './infrastructure/persistence/mongo/product.schema.js';
+import {
+  SearchIndexOutboxMongoSchema,
+  SearchIndexOutboxSchema,
+} from './infrastructure/persistence/mongo/search-index-outbox.schema.js';
+import { SearchIndexOutboxWorker } from './infrastructure/persistence/mongo/search-index-outbox.worker.js';
 
 @Module({
   imports: [
@@ -41,12 +46,17 @@ import {
         name: InventoryReservationSchema.name,
         schema: InventoryReservationMongoSchema,
       },
+      {
+        name: SearchIndexOutboxSchema.name,
+        schema: SearchIndexOutboxMongoSchema,
+      },
     ]),
   ],
   controllers: [ProductsController, InventoryReservationsController],
   providers: [
     InternalApiKeyGuard,
     ProductExceptionFilter,
+    SearchIndexOutboxWorker,
     { provide: PRODUCT_REPOSITORY, useClass: MongoProductRepository },
     {
       provide: INVENTORY_RESERVATION_REPOSITORY,
