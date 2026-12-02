@@ -115,7 +115,7 @@ services:
       MONGODB_URI: mongodb://mongodb-users:27017/univalle_users
       MONGODB_DATABASE: univalle_users
       JWT_SECRET: ${JWT_SECRET:-development-only-secret-change-before-deploy-32}
-      USERS_SERVICE_URL: http://users-service:3002
+      USERS_SERVICE_URL: ${USERS_PUBLIC_URL:-http://localhost:3000}
       INSTITUTIONAL_EMAIL_DOMAIN: ${INSTITUTIONAL_EMAIL_DOMAIN:-correounivalle.edu.co}
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
