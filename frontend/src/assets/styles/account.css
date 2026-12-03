@@ -63,6 +63,25 @@
   box-shadow: 0 8px 26px rgb(68 48 39 / 3%);
 }
 
+.account-admin-shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.account-admin-shortcut h2 {
+  margin: 5px 0 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: -0.5px;
+}
+
+.account-admin-shortcut .account-button {
+  flex: 0 0 auto;
+  text-decoration: none;
+}
+
 .account-panel-heading {
   display: flex;
   align-items: center;
@@ -322,6 +341,40 @@
   width: min(260px, 100%);
 }
 
+.admin-filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.admin-filter-field {
+  display: grid;
+  min-width: 165px;
+  gap: 6px;
+  color: var(--color-muted);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.admin-filter-field select {
+  min-height: 39px;
+  padding: 0 12px;
+  color: var(--color-ink);
+  background: #fff;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 11px;
+}
+
+.admin-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .admin-user-list {
   display: grid;
 }
@@ -478,6 +531,11 @@
     gap: 13px;
   }
 
+  .account-admin-shortcut {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
   .account-email {
     overflow-wrap: anywhere;
   }
@@ -498,6 +556,26 @@
 
   .admin-search input {
     width: 100%;
+  }
+
+  .admin-filter-form {
+    align-items: stretch;
+  }
+
+  .admin-filter-field {
+    width: 100%;
+  }
+
+  .admin-filter-field select {
+    width: 100%;
+  }
+
+  .admin-filter-actions {
+    width: 100%;
+  }
+
+  .admin-filter-actions .button {
+    flex: 1;
   }
 
   .admin-user-card {

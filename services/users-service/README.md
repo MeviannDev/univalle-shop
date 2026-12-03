@@ -218,11 +218,17 @@ Estas rutas requieren un access token de un usuario con rol `ADMIN`.
 
 | Método y ruta | Descripción |
 |---|---|
-| `GET /users` | Lista usuarios. |
+| `GET /users` | Lista usuarios. Acepta filtros opcionales `role` (`CUSTOMER`, `ADMIN`), `status` (`PENDING_VERIFICATION`, `ACTIVE`, `SUSPENDED`) y `vinculationType` (`ESTUDIANTE`, `DOCENTE`, `ADMINISTRATIVO`). Los filtros se pueden combinar. |
 | `PATCH /users/:id/status` | Actualiza el estado usando `{ "status": "SUSPENDED" }` o `{ "status": "ACTIVE" }`. |
 | `PATCH /users/:id/role` | Cambia el rol usando `{ "role": "CUSTOMER" }` o `{ "role": "ADMIN" }`. |
 
 Si no hay administrador, define `ADMIN_EMAIL` y `ADMIN_PASSWORD` en `.env` y reinicia el servicio. El correo debe pertenecer al dominio institucional permitido.
+
+Ejemplo para listar clientes activos vinculados como estudiantes:
+
+```http
+GET /users?role=CUSTOMER&status=ACTIVE&vinculationType=ESTUDIANTE
+```
 
 ### Validación y respuestas de error
 

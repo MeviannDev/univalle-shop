@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import type { AddressInput, CustomerVinculationType, UserAddress, UserProfile } from '../api/users-api'
 import {
   addMyAddress,
@@ -110,6 +111,7 @@ export function AccountPage() {
       setFeedback('Tu contraseña se cambió correctamente.')
     } catch (error) {
       setFeedback(getErrorMessage(error))
+      setFeedbackIsError(true)
     } finally {
       setPasswordSaving(false)
     }
@@ -179,10 +181,6 @@ export function AccountPage() {
             Administra tus datos, direcciones y seguridad desde un solo lugar.
           </p>
         </div>
-        <div className="account-badge">
-          <span>{roleLabel(profile.role)}</span>
-          <strong>{vinculationLabel(profile.vinculationType)}</strong>
-        </div>
       </header>
 
       {feedback && (
@@ -192,6 +190,24 @@ export function AccountPage() {
         >
           {feedback}
         </p>
+      )}
+
+      {profile.role === 'ADMIN' && (
+        <section
+          className="account-panel account-admin-shortcut"
+          aria-labelledby="admin-shortcut-title"
+        >
+          <div>
+            <p className="account-kicker">Administración</p>
+            <h2 id="admin-shortcut-title">Administración de usuarios</h2>
+            <p className="account-section-note">
+              Gestiona los roles y estados de las cuentas.
+            </p>
+          </div>
+          <Link className="button account-button" to="/admin/users">
+            Ir a usuarios
+          </Link>
+        </section>
       )}
 
       <section className="account-panel" aria-labelledby="profile-title">
@@ -571,21 +587,6 @@ function isCustomerVinculationType(
   value: string,
 ): value is CustomerVinculationType {
   return value === 'ESTUDIANTE' || value === 'DOCENTE'
-}
-
-function roleLabel(role: UserProfile['role']): string {
-  return role === 'ADMIN' ? 'Administrador' : 'Cliente'
-}
-
-function vinculationLabel(type: UserProfile['vinculationType']): string {
-  switch (type) {
-    case 'ESTUDIANTE':
-      return 'Estudiante'
-    case 'DOCENTE':
-      return 'Docente'
-    case 'ADMINISTRATIVO':
-      return 'Administrativo'
-  }
 }
 
 function getErrorMessage(error: unknown): string {

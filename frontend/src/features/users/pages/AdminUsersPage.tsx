@@ -1,10 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from 'react'
 import {
   changeUserRole,
   listUsers,
   updateUserStatus,
   type CustomerVinculationType,
+  type UserListFilters,
   type UserProfile,
+  type UserRole,
+  type UserStatus,
+  type VinculationType,
 } from '../api/users-api'
 import { useAuth } from '../context/useAuth'
 
@@ -17,25 +27,51 @@ export function AdminUsersPage() {
   const [feedbackIsError, setFeedbackIsError] = useState(false)
   const [pendingUserId, setPendingUserId] = useState('')
   const [search, setSearch] = useState('')
+  const [filters, setFilters] = useState<UserListFilters>({})
+  const [roleFilter, setRoleFilter] = useState<FilterOption<UserRole>>('ALL')
+  const [statusFilter, setStatusFilter] =
+    useState<FilterOption<UserStatus>>('ALL')
+  const [vinculationFilter, setVinculationFilter] =
+    useState<FilterOption<VinculationType>>('ALL')
   const [legacyVinculations, setLegacyVinculations] = useState<
     Record<string, CustomerVinculationType>
   >({})
 
-  const loadUsers = useCallback(async () => {
+  const loadUsers = useCallback(async (showLoading = true) => {
+    if (showLoading) setIsLoading(true)
+    setLoadError('')
     try {
-      setUsers(await listUsers())
+      setUsers(await listUsers(filters))
     } catch (error) {
       setLoadError(getErrorMessage(error))
       throw error
     } finally {
-      setIsLoading(false)
+      if (showLoading) setIsLoading(false)
     }
-  }, [])
+  }, [filters])
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect
     void loadUsers().catch(() => undefined)
   }, [loadUsers])
+
+  function applyFilters(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setFilters({
+      ...(roleFilter === 'ALL' ? {} : { role: roleFilter }),
+      ...(statusFilter === 'ALL' ? {} : { status: statusFilter }),
+      ...(vinculationFilter === 'ALL'
+        ? {}
+        : { vinculationType: vinculationFilter }),
+    })
+  }
+
+  function clearFilters() {
+    setRoleFilter('ALL')
+    setStatusFilter('ALL')
+    setVinculationFilter('ALL')
+    setFilters({})
+  }
 
   const filteredUsers = useMemo(() => {
     const query = search.trim().toLocaleLowerCase()
@@ -46,6 +82,7 @@ export function AdminUsersPage() {
         .includes(query),
     )
   }, [search, users])
+  const hasActiveFilters = Object.keys(filters).length > 0
 
   async function runUserAction(
     userId: string,
@@ -56,7 +93,7 @@ export function AdminUsersPage() {
     setFeedback('')
     try {
       await action()
-      await loadUsers()
+      await loadUsers(false)
       setFeedback(message)
       setFeedbackIsError(false)
     } catch (error) {
@@ -140,7 +177,6 @@ export function AdminUsersPage() {
             type="button"
             onClick={() => {
               setLoadError('')
-              setIsLoading(true)
               void loadUsers().catch(() => undefined)
             }}
           >
@@ -165,12 +201,86 @@ export function AdminUsersPage() {
             </label>
           </div>
 
+          <form className="admin-filter-form" onSubmit={applyFilters}>
+            <label className="admin-filter-field">
+              Rol
+              <select
+                value={roleFilter}
+                onChange={(event) => {
+                  const value = event.target.value
+                  if (value === 'ALL' || isUserRole(value)) {
+                    setRoleFilter(value)
+                  }
+                }}
+              >
+                <option value="ALL">Todos los roles</option>
+                <option value="CUSTOMER">Cliente</option>
+                <option value="ADMIN">Administrador</option>
+              </select>
+            </label>
+            <label className="admin-filter-field">
+              Estado
+              <select
+                value={statusFilter}
+                onChange={(event) => {
+                  const value = event.target.value
+                  if (value === 'ALL' || isUserStatus(value)) {
+                    setStatusFilter(value)
+                  }
+                }}
+              >
+                <option value="ALL">Todos los estados</option>
+                <option value="PENDING_VERIFICATION">Pendiente</option>
+                <option value="ACTIVE">Activo</option>
+                <option value="SUSPENDED">Suspendido</option>
+              </select>
+            </label>
+            <label className="admin-filter-field">
+              Tipo de vinculación
+              <select
+                value={vinculationFilter}
+                onChange={(event) => {
+                  const value = event.target.value
+                  if (value === 'ALL' || isVinculationType(value)) {
+                    setVinculationFilter(value)
+                  }
+                }}
+              >
+                <option value="ALL">Todos los tipos</option>
+                <option value="ESTUDIANTE">Estudiante</option>
+                <option value="DOCENTE">Docente</option>
+                <option value="ADMINISTRATIVO">Administrativo</option>
+              </select>
+            </label>
+            <div className="admin-filter-actions">
+              <button
+                className="button account-button"
+                type="submit"
+                disabled={isLoading}
+              >
+                Filtrar
+              </button>
+              <button
+                className="button account-button account-button-outline"
+                type="button"
+                onClick={clearFilters}
+                disabled={isLoading}
+              >
+                Limpiar
+              </button>
+            </div>
+          </form>
+
           {filteredUsers.length === 0 ? (
             <div className="account-empty">
               <strong>
-                {search ? 'No hay resultados para la búsqueda.' : 'No hay usuarios.'}
+                {search.trim() || hasActiveFilters
+                  ? 'No hay resultados para los criterios seleccionados.'
+                  : 'No hay usuarios.'}
               </strong>
-              {search && <span>Prueba con otro nombre o correo.</span>}
+              {(search.trim() || hasActiveFilters) && (
+                <span>Prueba con otros criterios o limpia los filtros.</span>
+              )}
             </div>
           ) : (
             <div className="admin-user-list">
@@ -283,10 +393,32 @@ export function AdminUsersPage() {
   )
 }
 
+type FilterOption<Value extends string> = Value | 'ALL'
+
 function isCustomerVinculationType(
   value: string,
 ): value is CustomerVinculationType {
   return value === 'ESTUDIANTE' || value === 'DOCENTE'
+}
+
+function isUserRole(value: string): value is UserRole {
+  return value === 'CUSTOMER' || value === 'ADMIN'
+}
+
+function isUserStatus(value: string): value is UserStatus {
+  return (
+    value === 'PENDING_VERIFICATION' ||
+    value === 'ACTIVE' ||
+    value === 'SUSPENDED'
+  )
+}
+
+function isVinculationType(value: string): value is VinculationType {
+  return (
+    value === 'ESTUDIANTE' ||
+    value === 'DOCENTE' ||
+    value === 'ADMINISTRATIVO'
+  )
 }
 
 function statusLabel(status: UserProfile['status']): string {
