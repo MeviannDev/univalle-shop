@@ -15,6 +15,7 @@ export interface MongoUserDocument {
   passwordHash: string;
   role: RoleValue;
   vinculationType: VinculationTypeValue;
+  previousCustomerVinculationType?: 'ESTUDIANTE' | 'DOCENTE' | null;
   status: UserStatusValue;
   addresses: AddressProps[];
   createdAt: Date;
@@ -36,6 +37,8 @@ export function toDomainUser(
     marketingConsentUpdatedAt: document.marketingConsentUpdatedAt
       ? new Date(document.marketingConsentUpdatedAt)
       : null,
+    previousCustomerVinculationType:
+      document.previousCustomerVinculationType ?? null,
     createdAt: new Date(document.createdAt),
     updatedAt: new Date(document.updatedAt),
     addresses: document.addresses.map((address) => ({ ...address })),

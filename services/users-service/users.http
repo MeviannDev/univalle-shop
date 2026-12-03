@@ -92,5 +92,6 @@ Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
-  "role": "CUSTOMER"
+  "role": "CUSTOMER",
+  "vinculationType": "ESTUDIANTE"
 }

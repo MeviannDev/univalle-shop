@@ -12,7 +12,7 @@ export class UpdateProfile {
       lastName: changes.lastName,
       primaryPhone: changes.primaryPhone,
       marketingConsent: changes.marketingConsent,
-      ...(changes.vinculationType
+      ...(changes.vinculationType !== undefined
         ? { vinculationType: VinculationType.create(changes.vinculationType) }
         : {}),
     });

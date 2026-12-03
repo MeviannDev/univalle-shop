@@ -48,6 +48,14 @@ export class UserProfileResponseDto {
   @ApiProperty({ enum: ['ESTUDIANTE', 'DOCENTE', 'ADMINISTRATIVO'] })
   vinculationType!: string;
 
+  @ApiProperty({
+    enum: ['ESTUDIANTE', 'DOCENTE', null],
+    nullable: true,
+    description:
+      'Vinculación de cliente que se restaurará al cambiar el rol ADMIN a CUSTOMER.',
+  })
+  previousCustomerVinculationType!: 'ESTUDIANTE' | 'DOCENTE' | null;
+
   @ApiProperty({ enum: ['PENDING_VERIFICATION', 'ACTIVE', 'SUSPENDED'] })
   status!: string;
 

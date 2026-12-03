@@ -28,6 +28,7 @@ export interface UserData {
   passwordHash: string;
   role: RoleValue;
   vinculationType: VinculationTypeValue;
+  previousCustomerVinculationType: 'ESTUDIANTE' | 'DOCENTE' | null;
   status: UserStatusValue;
   addresses: AddressProps[];
   createdAt: Date;
@@ -43,12 +44,14 @@ export interface NewUserProps {
   marketingConsent?: boolean;
   passwordHash: string;
   vinculationType: VinculationType;
+  role?: RoleValue;
   now?: Date;
 }
 
 export class User {
   private constructor(private data: UserData) {
     this.assertAddressInvariant();
+    this.assertVinculationInvariant();
   }
 
   static register(props: NewUserProps): User {
@@ -60,6 +63,7 @@ export class User {
       );
     }
     const now = props.now ?? new Date();
+    const role = props.role ?? Role.customer().value;
     return new User({
       id: props.id,
       email: props.email.value,
@@ -73,8 +77,9 @@ export class User {
       marketingConsentUpdatedAt:
         props.marketingConsent === undefined ? null : new Date(now),
       passwordHash: props.passwordHash,
-      role: Role.customer().value,
+      role,
       vinculationType: props.vinculationType.value,
+      previousCustomerVinculationType: null,
       status: UserStatus.pendingVerification().value,
       addresses: [],
       createdAt: now,
@@ -97,6 +102,8 @@ export class User {
       marketingConsentUpdatedAt: data.marketingConsentUpdatedAt
         ? new Date(data.marketingConsentUpdatedAt)
         : null,
+      previousCustomerVinculationType:
+        data.previousCustomerVinculationType ?? null,
       role: Role.create(data.role).value,
       vinculationType: VinculationType.create(data.vinculationType).value,
       status: UserStatus.create(data.status).value,
@@ -192,6 +199,19 @@ export class User {
           ? null
           : PhoneNumber.create(changes.primaryPhone).value;
     }
+    if (changes.vinculationType !== undefined) {
+      if (this.data.role === 'ADMIN') {
+        throw new ForbiddenOperationError(
+          'Administrator vinculation type cannot be changed',
+        );
+      }
+      if (changes.vinculationType.value === 'ADMINISTRATIVO') {
+        throw new ValidationError(
+          'Customer vinculation type must be ESTUDIANTE or DOCENTE',
+        );
+      }
+      this.data.vinculationType = changes.vinculationType.value;
+    }
     if (changes.marketingConsent !== undefined) {
       if (
         changes.marketingConsent !== this.data.marketingConsent ||
@@ -201,8 +221,6 @@ export class User {
       }
       this.data.marketingConsent = changes.marketingConsent;
     }
-    if (changes.vinculationType)
-      this.data.vinculationType = changes.vinculationType.value;
     this.touch(now);
   }
 
@@ -310,12 +328,52 @@ export class User {
     this.touch(now);
   }
 
-  changeRole(role: Role, actorId: string, now = new Date()): void {
+  changeRole(
+    role: Role,
+    actorId: string,
+    customerVinculationType?: 'ESTUDIANTE' | 'DOCENTE',
+    now = new Date(),
+  ): void {
     if (actorId === this.data.id && role.value !== 'ADMIN') {
       throw new ForbiddenOperationError(
         'An administrator cannot remove their own administrator role',
       );
     }
+
+    if (role.value === this.data.role) {
+      if (role.value === 'ADMIN' && customerVinculationType !== undefined) {
+        throw new ValidationError(
+          'An administrator cannot have a customer vinculation type',
+        );
+      }
+      if (role.value === 'CUSTOMER' && customerVinculationType !== undefined) {
+        this.data.vinculationType = customerVinculationType;
+      }
+      this.touch(now);
+      return;
+    }
+
+    if (role.value === 'ADMIN') {
+      if (customerVinculationType !== undefined) {
+        throw new ValidationError(
+          'A customer vinculation type cannot be provided when assigning the ADMIN role',
+        );
+      }
+      this.data.previousCustomerVinculationType =
+        this.data.vinculationType as 'ESTUDIANTE' | 'DOCENTE';
+      this.data.vinculationType = 'ADMINISTRATIVO';
+    } else {
+      const restoredVinculation =
+        this.data.previousCustomerVinculationType ?? customerVinculationType;
+      if (!restoredVinculation) {
+        throw new ValidationError(
+          'A customer vinculation type must be selected when this administrator has no previous customer vinculation',
+        );
+      }
+      this.data.vinculationType = restoredVinculation;
+      this.data.previousCustomerVinculationType = null;
+    }
+
     this.data.role = role.value;
     this.touch(now);
   }
@@ -366,6 +424,35 @@ export class User {
     ) {
       throw new ValidationError(
         'A user must have exactly one default address when addresses exist',
+      );
+    }
+  }
+
+  private assertVinculationInvariant(): void {
+    if (
+      this.data.role === 'ADMIN' &&
+      this.data.vinculationType !== 'ADMINISTRATIVO'
+    ) {
+      throw new ValidationError(
+        'Administrators must have ADMINISTRATIVO vinculation type',
+      );
+    }
+    if (
+      this.data.role === 'CUSTOMER' &&
+      !['ESTUDIANTE', 'DOCENTE'].includes(this.data.vinculationType)
+    ) {
+      throw new ValidationError(
+        'Customers must have ESTUDIANTE or DOCENTE vinculation type',
+      );
+    }
+    if (
+      this.data.previousCustomerVinculationType !== null &&
+      !['ESTUDIANTE', 'DOCENTE'].includes(
+        this.data.previousCustomerVinculationType,
+      )
+    ) {
+      throw new ValidationError(
+        'Previous customer vinculation type must be ESTUDIANTE or DOCENTE',
       );
     }
   }
