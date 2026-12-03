@@ -927,6 +927,12 @@ a:focus-visible {
   margin-top: 39px;
 }
 
+.catalog-link-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+
 .category-card {
   display: flex;
   min-height: 105px;
