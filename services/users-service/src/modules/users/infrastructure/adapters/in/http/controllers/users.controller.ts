@@ -295,7 +295,7 @@ export class UsersController {
     examples: {
       cliente: {
         summary: 'Asignar rol CUSTOMER',
-        value: { role: 'CUSTOMER' },
+        value: { role: 'CUSTOMER', vinculationType: 'ESTUDIANTE' },
       },
       administrador: {
         summary: 'Asignar rol ADMIN',
@@ -313,6 +313,7 @@ export class UsersController {
       actorId: user.sub,
       actorRole: user.role,
       role: body.role,
+      vinculationType: body.vinculationType,
     });
   }
 }

@@ -156,4 +156,43 @@ describe('User domain', () => {
     user.changeRole(Role.create('ADMIN'), 'another-admin');
     expect(() => user.changeRole(Role.create('CUSTOMER'), user.id)).toThrow();
   });
+
+  it('restores a customer vinculation when an administrator becomes a customer', () => {
+    const user = createPendingUser();
+    user.updateProfile({ vinculationType: VinculationType.create('DOCENTE') });
+
+    user.changeRole(Role.create('ADMIN'), 'another-admin');
+    expect(user.vinculationType).toBe('ADMINISTRATIVO');
+    expect(user.toData().previousCustomerVinculationType).toBe('DOCENTE');
+    expect(() =>
+      user.updateProfile({ vinculationType: VinculationType.create('ESTUDIANTE') }),
+    ).toThrow('Administrator vinculation type cannot be changed');
+
+    user.changeRole(Role.create('CUSTOMER'), 'another-admin');
+    expect(user.vinculationType).toBe('DOCENTE');
+    expect(user.toData().previousCustomerVinculationType).toBeNull();
+    expect(() =>
+      user.updateProfile({
+        vinculationType: VinculationType.create('ADMINISTRATIVO'),
+      }),
+    ).toThrow('Customer vinculation type must be ESTUDIANTE or DOCENTE');
+  });
+
+  it('requires a customer vinculation when legacy admins have no history', () => {
+    const admin = User.register({
+      id: 'legacy-admin',
+      email: Email.create('legacy-admin@correounivalle.edu.co'),
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      passwordHash: 'argon2-hash',
+      role: 'ADMIN',
+      vinculationType: VinculationType.create('ADMINISTRATIVO'),
+    });
+
+    expect(() =>
+      admin.changeRole(Role.create('CUSTOMER'), 'another-admin'),
+    ).toThrow('A customer vinculation type must be selected');
+    admin.changeRole(Role.create('CUSTOMER'), 'another-admin', 'ESTUDIANTE');
+    expect(admin.vinculationType).toBe('ESTUDIANTE');
+  });
 });

@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 function ShoppingIllustration() {
   return (
     <div className="hero-art" aria-label="Vista previa de productos de Univalle Shop">
@@ -80,13 +82,13 @@ export function LandingHero() {
           en el campus. Una tienda creada pensando en ti.
         </p>
         <div className="hero-actions">
-          <a className="button button-primary" href="/login">
+          <Link className="button button-primary" to="/login">
             Iniciar sesión
             <span aria-hidden="true">↗</span>
-          </a>
-          <a className="button button-outline" href="/registro">
+          </Link>
+          <Link className="button button-outline" to="/registro">
             Registrarme
-          </a>
+          </Link>
         </div>
         <p className="hero-footnote">
           <span className="footnote-lock" aria-hidden="true">✳</span>

@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+
 function BrandMark() {
   return (
     <a className="brand" href="#inicio" aria-label="Univalle Shop, inicio">
@@ -16,22 +19,61 @@ function BrandMark() {
 }
 
 export function LandingHeader() {
+  const [activeSection, setActiveSection] = useState('inicio')
+
+  useEffect(() => {
+    const sections = ['inicio', 'como-funciona']
+      .map((id) => document.getElementById(id))
+      .filter((section): section is HTMLElement => section !== null)
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const currentSection = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
+
+        if (currentSection) {
+          setActiveSection(currentSection.target.id)
+        }
+      },
+      { rootMargin: '-15% 0px -65% 0px' },
+    )
+
+    sections.forEach((section) => observer.observe(section))
+    return () => observer.disconnect()
+  }, [])
+
   return (
     <header className="site-header">
       <div className="header-inner">
         <BrandMark />
         <nav className="main-nav" aria-label="Navegación principal">
-          <a href="#inicio">Inicio</a>
-          <a href="#como-funciona">Cómo funciona</a>
-          <a href="/catalog.html">Catálogo</a>
+          <a
+            className={activeSection === 'inicio' ? 'is-active' : undefined}
+            href="#inicio"
+            aria-current={activeSection === 'inicio' ? 'location' : undefined}
+          >
+            Inicio
+          </a>
+          <a
+            className={
+              activeSection === 'como-funciona' ? 'is-active' : undefined
+            }
+            href="#como-funciona"
+            aria-current={
+              activeSection === 'como-funciona' ? 'location' : undefined
+            }
+          >
+            Cómo funciona
+          </a>
         </nav>
         <div className="header-actions">
-          <a className="button button-quiet" href="/login">
+          <Link className="button button-quiet" to="/login">
             Iniciar sesión
-          </a>
-          <a className="button button-small" href="/registro">
+          </Link>
+          <Link className="button button-small" to="/registro">
             Registrarme
-          </a>
+          </Link>
         </div>
       </div>
     </header>

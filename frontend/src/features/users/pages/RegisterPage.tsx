@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { AuthApiError, registerUser } from '../api/auth-api'
 import { AuthLayout } from '../components/AuthLayout'
 
@@ -59,9 +60,9 @@ export function RegisterPage() {
 
   return (
     <AuthLayout>
-      <a className="auth-back-link" href="/">
+      <Link className="auth-back-link" to="/">
         <span aria-hidden="true">←</span> Volver al inicio
-      </a>
+      </Link>
       <p className="auth-eyebrow">Únete a la comunidad</p>
       <h1>Crea tu cuenta</h1>
       <p className="auth-description">
@@ -206,7 +207,7 @@ export function RegisterPage() {
                 .
               </p>
             )}
-            <a href="/login">Ir a iniciar sesión</a>
+            <Link to="/login">Ir a iniciar sesión</Link>
           </div>
         )}
 
@@ -216,7 +217,7 @@ export function RegisterPage() {
       </form>
 
       <div className="auth-footer">
-        ¿Ya tienes una cuenta? <a href="/login">Inicia sesión</a>
+        ¿Ya tienes una cuenta? <Link to="/login">Inicia sesión</Link>
       </div>
     </AuthLayout>
   )

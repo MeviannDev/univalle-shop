@@ -1,5 +1,5 @@
-import { IsEnum } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { IsEnum, ValidateIf } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class UpdateUserStatusDto {
   @ApiProperty({
@@ -19,4 +19,14 @@ export class ChangeUserRoleDto {
   })
   @IsEnum(['CUSTOMER', 'ADMIN'])
   role!: 'CUSTOMER' | 'ADMIN';
+
+  @ApiPropertyOptional({
+    description:
+      'Tipo de vinculación para usuarios ADMIN heredados sin una vinculación de cliente previa registrada. Las vinculaciones previas se restauran automáticamente.',
+    enum: ['ESTUDIANTE', 'DOCENTE'],
+    example: 'ESTUDIANTE',
+  })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsEnum(['ESTUDIANTE', 'DOCENTE'])
+  vinculationType?: 'ESTUDIANTE' | 'DOCENTE';
 }
