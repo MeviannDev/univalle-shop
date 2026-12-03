@@ -98,7 +98,7 @@ async function postJson(path: string, body: unknown): Promise<unknown> {
   })
 }
 
-async function requestJson(
+export async function requestJson(
   path: string,
   init: RequestInit,
 ): Promise<unknown> {

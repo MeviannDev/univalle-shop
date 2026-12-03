@@ -43,6 +43,18 @@ export function RequireAnonymous() {
   return <Outlet />
 }
 
+export function RequireAdmin() {
+  const { state } = useAuth()
+
+  if (state.status !== 'authenticated') {
+    return <Navigate to="/" replace />
+  }
+  if (state.user.role !== 'ADMIN') {
+    return <Navigate to="/catalog.html" replace />
+  }
+  return <Outlet />
+}
+
 function RouteMessage({
   message,
   actionLabel,

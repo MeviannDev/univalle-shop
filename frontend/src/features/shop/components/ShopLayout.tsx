@@ -38,6 +38,24 @@ export function ShopLayout() {
             >
               Catálogo
             </Link>
+            <Link
+              className={pathname === '/account' ? 'is-active' : undefined}
+              to="/account"
+              aria-current={pathname === '/account' ? 'page' : undefined}
+            >
+              Mi cuenta
+            </Link>
+            {state.user.role === 'ADMIN' && (
+              <Link
+                className={pathname === '/admin/users' ? 'is-active' : undefined}
+                to="/admin/users"
+                aria-current={
+                  pathname === '/admin/users' ? 'page' : undefined
+                }
+              >
+                Usuarios
+              </Link>
+            )}
           </nav>
           <div className="header-actions">
             <button

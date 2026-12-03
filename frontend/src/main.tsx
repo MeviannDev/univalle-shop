@@ -5,6 +5,7 @@ import { App } from './app/App'
 import { AuthProvider } from './features/users/context/AuthProvider'
 
 import './assets/styles/auth.css'
+import './assets/styles/account.css'
 import './assets/styles/landing.css'
 import './features/catalog/pages/catalog.css'
 
