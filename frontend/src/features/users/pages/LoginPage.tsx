@@ -20,7 +20,7 @@ export function LoginPage() {
     try {
       const result = await loginUser(email.trim(), password)
       login(result)
-      navigate('/shop', { replace: true })
+      navigate('/catalog.html', { replace: true })
     } catch (submitError) {
       setError(getLoginErrorMessage(submitError))
     } finally {
@@ -30,9 +30,9 @@ export function LoginPage() {
 
   return (
     <AuthLayout>
-      <a className="auth-back-link" href="/">
+      <Link className="auth-back-link" to="/">
         <span aria-hidden="true">←</span> Volver al inicio
-      </a>
+      </Link>
       <p className="auth-eyebrow">Tu espacio universitario</p>
       <h1>Qué bueno tenerte de vuelta</h1>
       <p className="auth-description">

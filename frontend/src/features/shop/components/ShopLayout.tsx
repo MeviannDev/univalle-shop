@@ -1,8 +1,10 @@
-import { useNavigate, Outlet } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { LandingFooter } from '../../users/components/landing/LandingFooter'
 import { useAuth } from '../../users/context/useAuth'
 
 export function ShopLayout() {
   const { state, logout } = useAuth()
+  const { pathname } = useLocation()
   const navigate = useNavigate()
 
   if (state.status !== 'authenticated') return null
@@ -28,10 +30,16 @@ export function ShopLayout() {
               Univalle <strong>Shop</strong>
             </span>
           </div>
+          <nav className="main-nav" aria-label="Navegación principal">
+            <Link
+              className={pathname === '/catalog.html' ? 'is-active' : undefined}
+              to="/catalog.html"
+              aria-current={pathname === '/catalog.html' ? 'page' : undefined}
+            >
+              Catálogo
+            </Link>
+          </nav>
           <div className="header-actions">
-            <span className="shop-user-name">
-              {state.user.firstName} {state.user.lastName}
-            </span>
             <button
               className="button button-small"
               type="button"
@@ -43,6 +51,7 @@ export function ShopLayout() {
         </div>
       </header>
       <Outlet />
+      <LandingFooter />
     </>
   )
 }

@@ -154,6 +154,32 @@ a:focus-visible {
   transition: color 160ms ease;
 }
 
+.main-nav a {
+  position: relative;
+  padding-block: 8px;
+}
+
+.main-nav a::after {
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  left: 0;
+  height: 2px;
+  background: var(--color-red);
+  content: '';
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 200ms ease;
+}
+
+.main-nav a.is-active {
+  color: var(--color-red);
+}
+
+.main-nav a.is-active::after {
+  transform: scaleX(1);
+}
+
 .main-nav a:hover,
 .button-quiet:hover {
   color: var(--color-red);

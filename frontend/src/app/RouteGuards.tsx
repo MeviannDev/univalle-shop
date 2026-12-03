@@ -38,7 +38,7 @@ export function RequireAnonymous() {
     )
   }
   if (state.status === 'authenticated') {
-    return <Navigate to="/shop" replace />
+    return <Navigate to="/catalog.html" replace />
   }
   return <Outlet />
 }

@@ -60,9 +60,9 @@ export function RegisterPage() {
 
   return (
     <AuthLayout>
-      <a className="auth-back-link" href="/">
+      <Link className="auth-back-link" to="/">
         <span aria-hidden="true">←</span> Volver al inicio
-      </a>
+      </Link>
       <p className="auth-eyebrow">Únete a la comunidad</p>
       <h1>Crea tu cuenta</h1>
       <p className="auth-description">

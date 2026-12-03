@@ -3,6 +3,7 @@ import { LoginPage } from '../features/users/pages/LoginPage'
 import { RegisterPage } from '../features/users/pages/RegisterPage'
 import { ShopLayout } from '../features/shop/components/ShopLayout'
 import { ShopPage } from '../features/shop/pages/ShopPage'
+import { CatalogPage } from '../features/catalog/pages/CatalogPage'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireAnonymous, RequireAuthentication } from './RouteGuards'
 
@@ -17,7 +18,7 @@ export function App() {
       <Route element={<RequireAuthentication />}>
         <Route element={<ShopLayout />}>
           <Route path="/shop" element={<ShopPage />} />
-          <Route path="/catalog.html" element={<ShopPage />} />
+          <Route path="/catalog.html" element={<CatalogPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
