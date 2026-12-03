@@ -50,6 +50,12 @@ export interface ProfileUpdate {
   vinculationType?: CustomerVinculationType
 }
 
+export interface UserListFilters {
+  role?: UserRole
+  status?: UserStatus
+  vinculationType?: VinculationType
+}
+
 export async function getMyProfile(): Promise<UserProfile> {
   return parseProfile(
     await authorizedRequest('/users/me'),
@@ -115,8 +121,19 @@ export async function setMyDefaultAddress(id: string): Promise<UserAddress[]> {
   )
 }
 
-export async function listUsers(): Promise<UserProfile[]> {
-  const result = await authorizedRequest('/users')
+export async function listUsers(
+  filters: UserListFilters = {},
+): Promise<UserProfile[]> {
+  const query = new URLSearchParams()
+  if (filters.role !== undefined) query.set('role', filters.role)
+  if (filters.status !== undefined) query.set('status', filters.status)
+  if (filters.vinculationType !== undefined) {
+    query.set('vinculationType', filters.vinculationType)
+  }
+  const queryString = query.toString()
+  const result = await authorizedRequest(
+    queryString ? `/users?${queryString}` : '/users',
+  )
   if (!Array.isArray(result)) {
     throw new Error('El servicio devolvió una lista de usuarios inválida.')
   }

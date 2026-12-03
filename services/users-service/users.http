@@ -68,6 +68,10 @@ Authorization: Bearer {{accessToken}}
 GET {{baseUrl}}/users
 Authorization: Bearer {{accessToken}}
 
+### Filtrar usuarios (requiere token ADMIN)
+GET {{baseUrl}}/users?role=CUSTOMER&status=ACTIVE&vinculationType=ESTUDIANTE
+Authorization: Bearer {{accessToken}}
+
 ### Suspender usuario (requiere token ADMIN)
 PATCH {{baseUrl}}/users/{{userId}}/status
 Authorization: Bearer {{accessToken}}

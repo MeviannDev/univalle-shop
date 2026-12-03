@@ -1,6 +1,9 @@
 import { ConflictError } from '../../../../domain/exceptions/domain-error.js';
 import { User } from '../../../../domain/entities/user.js';
-import { UserRepository } from '../../../../domain/ports/user.repository.js';
+import {
+  UserListFilters,
+  UserRepository,
+} from '../../../../domain/ports/user.repository.js';
 
 export class InMemoryUserRepository implements UserRepository {
   private readonly users = new Map<string, User>();
@@ -32,9 +35,15 @@ export class InMemoryUserRepository implements UserRepository {
       : null;
   }
 
-  async findAll(): Promise<User[]> {
+  async findAll(filters: UserListFilters = {}): Promise<User[]> {
     return [...this.users.values()].map((user) =>
       User.reconstitute(user.toData(), this.institutionalDomain),
+    ).filter(
+      (user) =>
+        (filters.role === undefined || user.role === filters.role) &&
+        (filters.status === undefined || user.status === filters.status) &&
+        (filters.vinculationType === undefined ||
+          user.vinculationType === filters.vinculationType),
     );
   }
 }

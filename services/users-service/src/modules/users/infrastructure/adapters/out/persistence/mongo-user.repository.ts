@@ -1,7 +1,10 @@
 import { Collection, Db, MongoServerError } from 'mongodb';
 import { ConflictError } from '../../../../domain/exceptions/domain-error.js';
 import { User } from '../../../../domain/entities/user.js';
-import { UserRepository } from '../../../../domain/ports/user.repository.js';
+import {
+  UserListFilters,
+  UserRepository,
+} from '../../../../domain/ports/user.repository.js';
 import {
   MongoUserDocument,
   toDomainUser,
@@ -43,9 +46,16 @@ export class MongoUserRepository implements UserRepository {
     return document ? toDomainUser(document, this.institutionalDomain) : null;
   }
 
-  async findAll(): Promise<User[]> {
+  async findAll(filters: UserListFilters = {}): Promise<User[]> {
+    const query = {
+      ...(filters.role === undefined ? {} : { role: filters.role }),
+      ...(filters.status === undefined ? {} : { status: filters.status }),
+      ...(filters.vinculationType === undefined
+        ? {}
+        : { vinculationType: filters.vinculationType }),
+    };
     const documents = await this.collection
-      .find()
+      .find(query)
       .sort({ createdAt: -1 })
       .toArray();
     return documents.map((document) =>
