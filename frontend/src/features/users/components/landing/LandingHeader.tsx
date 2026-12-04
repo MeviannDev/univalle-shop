@@ -26,10 +26,10 @@ export function LandingHeader() {
           <a href="/catalog.html">Catálogo</a>
         </nav>
         <div className="header-actions">
-          <a className="button button-quiet" href="#acceso">
+          <a className="button button-quiet" href="/login">
             Iniciar sesión
           </a>
-          <a className="button button-small" href="#acceso">
+          <a className="button button-small" href="/registro">
             Registrarme
           </a>
         </div>

@@ -117,7 +117,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-development-only-secret-change-before-deploy-32}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
-      USERS_SERVICE_URL: http://users-service:3002
+      USERS_SERVICE_URL: ${USERS_PUBLIC_URL:-http://localhost:3000}
       INSTITUTIONAL_EMAIL_DOMAIN: ${INSTITUTIONAL_EMAIL_DOMAIN:-correounivalle.edu.co}
       SMTP_HOST: mailpit
       SMTP_PORT: 1025

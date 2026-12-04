@@ -84,6 +84,12 @@ docker compose up --build
 
 Compose inicia MongoDB, Mailpit y el servicio. La API estará en `http://localhost:3002`, la bandeja de Mailpit en `http://localhost:8025` y SMTP en `localhost:1025`. MongoDB escucha dentro del contenedor en `27017` y se publica en el host en `27018`.
 
+Al usar el Compose integrado de `services/compose.yaml`, el enlace de
+verificación debe ser accesible desde el navegador del usuario. Por eso apunta
+al Gateway publicado en `http://localhost:3000`, no al hostname interno
+`users-service`. Si el entorno usa otra URL pública, define `USERS_PUBLIC_URL`
+en el `.env` ubicado en `services`.
+
 Para detener los contenedores, presiona `Ctrl+C` y ejecuta:
 
 ```powershell
