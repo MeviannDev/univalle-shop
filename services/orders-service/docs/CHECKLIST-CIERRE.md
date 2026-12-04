@@ -1,8 +1,15 @@
 # Checklist de cierre - Orders
 
-Fecha de verificacion: 2026-11-27
+Fecha de verificacion: 2026-12-03
 Rama: `feature/orders-cierre-100`
 Umbral Compose usado en pruebas: intervalo `1000` ms, edad pendiente `15000` ms y lease `10000` ms.
+
+`main` se integro en el commit `beaa526` sin conflictos textuales. La validacion
+posterior al merge de lint/build/pruebas unitarias y e2e locales paso. Compose
+configuro correctamente, pero no se pudo construir ni ejecutar porque Docker
+Desktop no tenia activo el engine (`dockerDesktopLinuxEngine` no encontrado).
+Por tanto, los resultados Compose de R5 y R7-R14 que siguen corresponden a la
+ejecucion anterior del commit `ab2f504`, no a una ejecucion posterior al merge.
 
 | ID | Requisito | Estado | Evidencia | Como reproducirlo | Resultado observado |
 |---|---|---|---|---|---|
@@ -20,7 +27,7 @@ Umbral Compose usado en pruebas: intervalo `1000` ms, edad pendiente `15000` ms 
 | R12 | Ultima unidad con dos checkouts simultaneos | CUMPLE | `api-gateway/scripts/compose-flow.e2e.mjs:266` | `npm run test:e2e:compose` | Dos usuarios distintos, Gateway y stock 1: exactamente un 201 y un 409; el stock final es 0, nunca negativo. |
 | R13 | Misma Idempotency-Key en paralelo | CUMPLE | `api-gateway/scripts/compose-flow.e2e.mjs:236` | `npm run test:e2e:compose` | Dos solicitudes paralelas devuelven el mismo ID de orden; el estado HTTP admite 200 para replay y 201 para creacion. |
 | R14 | E2E feliz de Compose con cancelacion y restauracion | CUMPLE | `api-gateway/scripts/compose-flow.e2e.mjs:35` | `docker compose -f services/compose.yaml up -d --wait; cd api-gateway; npm run test:e2e:compose` | Registro, verificacion, login, carrito, pago aprobado y cancelacion pasan; el stock vuelve de 3 a 5. |
-| R15 | CI existente y que ejecuta | NO VERIFICADO | `.github/workflows/orders-closure.yml` | `git push -u origin feature/orders-cierre-100`; abrir PR a `main` y revisar Actions | El workflow local contiene lint/build/tests y Compose E2E. GitHub Actions no reporta ejecucion para esta rama; este cambio no se ha subido y no se afirma que CI pase. |
+| R15 | CI existente y que ejecuta | NO VERIFICADO | `.github/workflows/orders-closure.yml` | Abrir PR de `feature/orders-cierre-100` a `main` y revisar Actions | El workflow contiene lint/build/tests y Compose E2E. No se afirma que CI pase hasta observar la ejecucion en GitHub. |
 | R16 | Secretos fuera del repo y `.env.example` actualizado | CUMPLE | `services/orders-service/.env.example:24`; `.gitignore` | `git check-ignore services/orders-service/.env; git ls-files services/orders-service/.env` | `.env` se ignora y no esta versionado; los valores de ejemplo son de desarrollo. |
 | R17 | README/Swagger y contratos/comandos de prueba actualizados | CUMPLE | `api-gateway/README.md:59`; `services/orders-service/README.md:50`; `services/orders-service/src/infrastructure/http/controllers/orders.controller.ts:140` | Revisar README y ejecutar `npm run test:e2e:compose` | README documenta escenarios, variables temporales y que Catalog no genera una orden reconciliable si falla en la lectura previa. Swagger documenta el callback interno. |
 | R18 | Request ID en logs (opcional) | PARCIAL | `services/orders-service/src/infrastructure/clients/request-id.context.ts:9`; `services/orders-service/src/application/use-cases/orders/reconcile-pending-orders.use-case.ts:90` | Ejecutar Compose y revisar `docker compose logs orders-service` | Los logs estructurados del reconciliador incluyen un `requestId` generado para cada ejecucion. No se verifico en vivo la propagacion de `x-request-id` en todos los logs HTTP. |
@@ -28,14 +35,12 @@ Umbral Compose usado en pruebas: intervalo `1000` ms, edad pendiente `15000` ms 
 ## Evidencia resumida de pruebas
 
 - Orders: lint OK; build OK; unitarias 7 archivos / 62 pasadas; e2e 1 archivo / 6 pasadas.
-- Catalog: lint OK; build OK; unitarias 4 archivos / 15 pasadas; e2e 1 archivo / 2 pasadas.
-- Gateway: lint OK; build OK; unitarias 3 archivos / 25 pasadas; e2e 1 archivo / 5 pasadas.
+- Catalog (post-merge): lint OK; build OK; unitarias 5 archivos / 19 pasadas; e2e 1 archivo / 2 pasadas.
+- Gateway (post-merge): lint OK; build OK; unitarias 7 archivos / 36 pasadas; e2e 1 archivo / 5 pasadas.
 - Mongo claim/lease: 6 pruebas de `mongoose-repositories.spec.ts` pasadas contra MongoMemoryReplSet; una prueba nueva verifica dos claims concurrentes.
-- `docker compose config --quiet`: OK.
-- `docker compose build`: OK; construyo las siete imagenes.
-- `docker compose up -d --wait`: OK; los 14 servicios/controles quedaron healthy.
-- `npm run test:e2e:compose`: PASS; incluye R7, R9, R10, R11 parcial, R12 y R13.
-- `docker compose down` sin `-v`: OK; se quitaron contenedores/red y se conservaron los volumenes.
+- Orders (post-merge): lint OK; build OK; unitarias 7 archivos / 62 pasadas; e2e 1 archivo / 6 pasadas.
+- Verificacion Compose post-merge: `docker compose config --quiet` OK; `docker compose build` FALLÓ porque Docker Desktop/Linux engine no estaba disponible. No se ejecutaron `up` ni `npm run test:e2e:compose` post-merge.
+- Evidencia Compose previa al merge, commit `ab2f504`: build de siete imagenes, 14 servicios/controles healthy, `npm run test:e2e:compose` PASS y `docker compose down` sin `-v` conservando volumenes.
 
 ## Cambios de aserciones y limites
 
