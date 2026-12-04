@@ -114,7 +114,7 @@ services:
       PORT: 3002
       MONGODB_URI: mongodb://mongodb-users:27017/univalle_users
       MONGODB_DATABASE: univalle_users
-      JWT_SECRET: ${JWT_SECRET:-development-only-secret-change-before-deploy-32}
+      JWT_SECRET: ${JWT_SECRET:?Set a private random JWT_SECRET in services/.env}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       USERS_SERVICE_URL: ${USERS_PUBLIC_URL:-http://localhost:3000}
@@ -143,14 +143,16 @@ services:
     depends_on:
       mongodb-catalog:
         condition: service_healthy
+      users-service:
+        condition: service_healthy
     ports:
       - "127.0.0.1:3006:3006"
     environment:
       NODE_ENV: ${NODE_ENV:-development}
       PORT: 3006
       MONGODB_URI: mongodb://mongodb-catalog:27017/univalle_catalog?replicaSet=rs0
-      JWT_SECRET: ${JWT_SECRET:-development-only-secret-change-before-deploy-32}
       SEARCH_SERVICE_URL: http://search-service:3000
+      USERS_SERVICE_URL: http://users-service:3002
       INTERNAL_SERVICE_API_KEY: ${INTERNAL_SERVICE_API_KEY:-development-only-internal-api-key-change-before-deploy}
     healthcheck:
       test:
@@ -273,7 +275,7 @@ services:
       MONGODB_URI: mongodb://mongodb-orders:27017/univalle_orders?replicaSet=rs0
       MONGODB_DATABASE: univalle_orders
       MONGODB_SERVER_SELECTION_TIMEOUT_MS: 5000
-      JWT_SECRET: ${JWT_SECRET:-development-only-secret-change-before-deploy-32}
+      JWT_SECRET: ${JWT_SECRET:?Set a private random JWT_SECRET in services/.env}
       INTERNAL_SERVICE_API_KEY: ${INTERNAL_SERVICE_API_KEY:-development-only-internal-api-key-change-before-deploy}
       USERS_ADAPTER: http
       CATALOG_ADAPTER: http

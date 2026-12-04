@@ -1,46 +1,98 @@
-import { createHmac } from 'node:crypto';
 import {
+  BadGatewayException,
   ExecutionContext,
   ForbiddenException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminJwtGuard } from './admin-jwt.guard.js';
 
-const SECRET = 'a-test-secret-with-at-least-32-bytes';
-
 describe('AdminJwtGuard', () => {
   let guard: AdminJwtGuard;
+  let fetchMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    vi.stubEnv('JWT_SECRET', SECRET);
+    vi.stubEnv('USERS_SERVICE_URL', 'http://users.example/');
+    fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
     guard = new AdminJwtGuard();
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
-  it('allows a valid administrator access token', () => {
-    expect(guard.canActivate(createContext(createToken('ADMIN')))).toBe(true);
+  it('allows only the active administrator profile returned by Users', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ role: 'ADMIN', status: 'ACTIVE' }),
+    );
+
+    await expect(
+      guard.canActivate(createContext('Bearer valid-access-token')),
+    ).resolves.toBe(true);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      new URL('http://users.example/users/me'),
+      expect.objectContaining({
+        headers: { authorization: 'Bearer valid-access-token' },
+      }),
+    );
   });
 
-  it('rejects a valid token without the administrator role', () => {
-    expect(() =>
-      guard.canActivate(createContext(createToken('CUSTOMER'))),
-    ).toThrow(ForbiddenException);
+  it('rejects a customer according to the current Users profile', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ role: 'CUSTOMER', status: 'ACTIVE' }),
+    );
+
+    await expect(
+      guard.canActivate(createContext('Bearer valid-access-token')),
+    ).rejects.toThrow(ForbiddenException);
   });
 
-  it('rejects missing, invalid, and expired tokens', () => {
-    expect(() => guard.canActivate(createContext(undefined))).toThrow(
+  it('rejects an administrator whose account is not active', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ role: 'ADMIN', status: 'SUSPENDED' }),
+    );
+
+    await expect(
+      guard.canActivate(createContext('Bearer valid-access-token')),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('rejects missing bearer tokens without calling Users', async () => {
+    await expect(guard.canActivate(createContext(undefined))).rejects.toThrow(
       UnauthorizedException,
     );
-    expect(() => guard.canActivate(createContext('not-a-token'))).toThrow(
-      UnauthorizedException,
-    );
-    expect(
-      () => guard.canActivate(createContext(createToken('ADMIN', 0))),
-    ).toThrow(UnauthorizedException);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([401, 404])(
+    'rejects tokens Users cannot authenticate (HTTP %s)',
+    async (status) => {
+      fetchMock.mockResolvedValue(new Response(null, { status }));
+
+      await expect(
+        guard.canActivate(createContext('Bearer invalid-token')),
+      ).rejects.toThrow(UnauthorizedException);
+    },
+  );
+
+  it('fails closed when Users is unavailable', async () => {
+    fetchMock.mockRejectedValue(new Error('connection refused'));
+
+    await expect(
+      guard.canActivate(createContext('Bearer valid-access-token')),
+    ).rejects.toThrow(ServiceUnavailableException);
+  });
+
+  it('rejects an invalid profile response from Users', async () => {
+    fetchMock.mockResolvedValue(Response.json({ role: 'OWNER', status: 'ACTIVE' }));
+
+    await expect(
+      guard.canActivate(createContext('Bearer valid-access-token')),
+    ).rejects.toThrow(BadGatewayException);
   });
 });
 
@@ -49,30 +101,8 @@ function createContext(authorization: string | undefined): ExecutionContext {
     switchToHttp: () => ({
       getRequest: () => ({
         header: (name: string) =>
-          name === 'authorization' && authorization
-            ? `Bearer ${authorization}`
-            : undefined,
+          name === 'authorization' ? authorization : undefined,
       }),
     }),
   } as ExecutionContext;
-}
-
-function createToken(role: 'ADMIN' | 'CUSTOMER', lifetimeSeconds = 3600): string {
-  const header = encode({ alg: 'HS256', typ: 'JWT' });
-  const payload = encode({
-    sub: 'user-id',
-    email: 'admin@correounivalle.edu.co',
-    role,
-    iss: 'users-service',
-    exp: Math.floor(Date.now() / 1000) + lifetimeSeconds,
-  });
-  const input = `${header}.${payload}`;
-  const signature = createHmac('sha256', SECRET)
-    .update(input)
-    .digest('base64url');
-  return `${input}.${signature}`;
-}
-
-function encode(value: object): string {
-  return Buffer.from(JSON.stringify(value)).toString('base64url');
 }

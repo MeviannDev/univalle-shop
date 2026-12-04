@@ -50,7 +50,7 @@ Pega el valor generado como `JWT_SECRET` en `.env`. No compartas ni subas este a
 |---|---|---|
 | `NODE_ENV` | Entorno de ejecución | `development` |
 | `PORT` | Puerto HTTP del servicio | `3002` |
-| `JWT_SECRET` | Secreto para firmar tokens; mínimo 32 bytes | Secreto de desarrollo solo fuera de producción |
+| `JWT_SECRET` | Secreto privado aleatorio compartido con los servicios que verifican JWT; mínimo 32 bytes | Obligatorio en todos los entornos |
 | `MONGODB_URI` | URI de conexión a MongoDB | `mongodb://127.0.0.1:27017/univalle_users` si no se define |
 | `MONGODB_DATABASE` | Nombre de base de datos opcional que reemplaza el de la URI | El nombre de la URI |
 | `INSTITUTIONAL_EMAIL_DOMAIN` | Dominio permitido para las cuentas, sin `@` | `correounivalle.edu.co` |
@@ -62,7 +62,14 @@ Pega el valor generado como `JWT_SECRET` en `.env`. No compartas ni subas este a
 | `SMTP_USER` / `SMTP_PASSWORD` | Credenciales SMTP; deben configurarse juntas | Vacías |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Credenciales opcionales para sembrar el primer administrador | Si se omiten, no se crea un administrador |
 
-El `.env.example` usa el puerto `27018` de MongoDB porque está preparado para Docker Compose. Si ejecutas MongoDB instalado directamente en tu equipo, cambia `MONGODB_URI` a:
+Genera un secreto privado (por ejemplo, con el comando de PowerShell anterior)
+y configúralo en `.env`. No uses las claves de ejemplo históricas ni compartas
+el secreto entre proyectos. La misma clave debe configurarse en Users, Catalog
+y Orders cuando se integren.
+
+El `.env.example` usa el puerto `27018` de MongoDB porque está preparado para
+Docker Compose. Si ejecutas MongoDB instalado directamente en tu equipo,
+cambia `MONGODB_URI` a:
 
 ```env
 MONGODB_URI=mongodb://127.0.0.1:27017/univalle_users
@@ -89,6 +96,17 @@ verificación debe ser accesible desde el navegador del usuario. Por eso apunta
 al Gateway publicado en `http://localhost:3000`, no al hostname interno
 `users-service`. Si el entorno usa otra URL pública, define `USERS_PUBLIC_URL`
 en el `.env` ubicado en `services`.
+
+Para levantar el stack integrado desde `services`, configura primero el secreto
+compartido que también usan Catalog y Orders:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+En `services/.env`, define `JWT_SECRET` con un valor generado aleatoriamente de
+al menos 32 bytes. Compose ya no tiene una clave JWT predeterminada; el stack no
+arranca con la variable vacía ni con las claves de desarrollo conocidas.
 
 Para detener los contenedores, presiona `Ctrl+C` y ejecuta:
 
