@@ -47,6 +47,7 @@ export class AdminSeed implements OnApplicationBootstrap {
       lastName: 'Univalle',
       passwordHash: await this.passwordHasher.hash(password.value),
       vinculationType: VinculationType.create('ADMINISTRATIVO'),
+      role: Role.create('ADMIN').value,
     });
     user.changeRole(Role.create('ADMIN'), 'admin-seed');
     user.verifyEmail();

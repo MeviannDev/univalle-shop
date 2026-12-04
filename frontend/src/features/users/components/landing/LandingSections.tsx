@@ -282,12 +282,6 @@ export function CatalogSection() {
             </article>
           ))}
         </div>
-        <div className="catalog-link-wrap">
-          <a className="button button-primary" href="/catalog.html">
-            Explorar catálogo completo
-            <span aria-hidden="true">↗</span>
-          </a>
-        </div>
       </div>
     </section>
   )

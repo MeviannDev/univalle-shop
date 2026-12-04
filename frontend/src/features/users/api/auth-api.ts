@@ -31,10 +31,16 @@ interface RegisterResponse {
 
 export interface LoginResponse {
   accessToken: string
-  user: {
-    firstName: string
-    lastName: string
-  }
+  user: AuthenticatedUser
+}
+
+export interface AuthenticatedUser {
+  id: string
+  email: string
+  firstName: string
+  lastName: string
+  role: 'CUSTOMER' | 'ADMIN'
+  status: 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED'
 }
 
 export class AuthApiError extends Error {
@@ -69,65 +75,56 @@ export async function loginUser(
   if (
     !isRecord(result) ||
     typeof result.accessToken !== 'string' ||
-    !isRecord(result.user) ||
-    typeof result.user.firstName !== 'string' ||
-    typeof result.user.lastName !== 'string'
+    !isAuthenticatedUser(result.user)
   ) {
     throw new Error('El servicio devolvió una respuesta de inicio de sesión inválida.')
   }
   return {
     accessToken: result.accessToken,
-    user: {
-      firstName: result.user.firstName,
-      lastName: result.user.lastName,
-    },
+    user: result.user,
   }
 }
-
 export async function loginAsAdmin(
   email: string,
   password: string,
 ): Promise<AdminLoginResponse> {
-  const response = await fetch('/auth/login', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  })
+  const { accessToken, user } = await loginUser(email, password)
 
-  const data: unknown = await response.json().catch(() => null)
-  if (!response.ok) {
-    throw new Error(
-      getAdminErrorMessage(data) ??
-        `No fue posible iniciar sesión (${response.status}).`,
-    )
-  }
-
-  if (
-    !isRecord(data) ||
-    typeof data.accessToken !== 'string' ||
-    !isRecord(data.user) ||
-    !('role' in data.user)
-  ) {
-    throw new Error('La respuesta de autenticación tiene un formato inesperado.')
-  }
-
-  if (data.user.role !== 'ADMIN') {
+  if (user.role !== 'ADMIN') {
     throw new Error('Esta opción está disponible únicamente para administradores.')
   }
 
   return {
-    accessToken: data.accessToken,
+    accessToken,
     user: { role: 'ADMIN' },
   }
 }
 
+export async function getCurrentUser(
+  accessToken: string,
+): Promise<AuthenticatedUser> {
+  const result = await requestJson('/users/me', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  })
+  if (!isAuthenticatedUser(result)) {
+    throw new Error('El servicio devolvió un perfil de usuario inválido.')
+  }
+  return result
+}
+
 async function postJson(path: string, body: unknown): Promise<unknown> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  return requestJson(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+}
 
+export async function requestJson(
+  path: string,
+  init: RequestInit,
+): Promise<unknown> {
+  const response = await fetch(`${API_BASE_URL}${path}`, init)
   const responseText = await response.text()
   let responseBody: unknown
   if (responseText) {
@@ -161,21 +158,21 @@ function getErrorMessage(body?: ApiErrorBody): string {
   return typeof body?.message === 'string' ? body.message : 'Error del servidor.'
 }
 
-function getAdminErrorMessage(value: unknown): string | null {
-  if (!isRecord(value) || !('message' in value)) {
-    return null
-  }
-
-  const { message } = value
-  if (typeof message === 'string') {
-    return message
-  }
-  if (Array.isArray(message) && message.every((item) => typeof item === 'string')) {
-    return message.join(' ')
-  }
-  return null
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
+}
+
+function isAuthenticatedUser(value: unknown): value is AuthenticatedUser {
+  if (!isRecord(value)) return false
+
+  return (
+    typeof value.id === 'string' &&
+    typeof value.email === 'string' &&
+    typeof value.firstName === 'string' &&
+    typeof value.lastName === 'string' &&
+    (value.role === 'CUSTOMER' || value.role === 'ADMIN') &&
+    (value.status === 'PENDING_VERIFICATION' ||
+      value.status === 'ACTIVE' ||
+      value.status === 'SUSPENDED')
+  )
 }

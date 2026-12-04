@@ -154,6 +154,32 @@ a:focus-visible {
   transition: color 160ms ease;
 }
 
+.main-nav a {
+  position: relative;
+  padding-block: 8px;
+}
+
+.main-nav a::after {
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  left: 0;
+  height: 2px;
+  background: var(--color-red);
+  content: '';
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 200ms ease;
+}
+
+.main-nav a.is-active {
+  color: var(--color-red);
+}
+
+.main-nav a.is-active::after {
+  transform: scaleX(1);
+}
+
 .main-nav a:hover,
 .button-quiet:hover {
   color: var(--color-red);
@@ -161,6 +187,32 @@ a:focus-visible {
 
 .header-actions {
   gap: 8px;
+}
+
+.shop-user-name {
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.shop-home {
+  min-height: calc(100vh - 180px);
+  padding-block: 72px;
+}
+
+.shop-home h1 {
+  max-width: 720px;
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: clamp(32px, 6vw, 54px);
+  letter-spacing: -1.8px;
+  line-height: 1.12;
+}
+
+.shop-home .section-description {
+  max-width: 560px;
+  margin-top: 16px;
 }
 
 .button {

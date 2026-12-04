@@ -81,15 +81,25 @@ móvil.
 
 ## Acceso y registro
 
-La landing enlaza al inicio de sesión (`/login`) y al registro (`/registro`).
-Ambos formularios consumen `POST /auth/login` y `POST /auth/register` a través
-del API Gateway. En desarrollo, Vite reenvía `/api/*` a
-`http://localhost:3000/*`; inicia el Gateway y Users Service para usar los
-formularios. En otro entorno, define `VITE_API_BASE_URL` con la URL base del
-Gateway (sin el prefijo `/api`) y configura el mismo origen para servir el
-frontend. El Gateway actual no habilita CORS; para usar orígenes distintos,
+La landing (`/`) enlaza al inicio de sesión (`/login`) y al registro
+(`/registro`). Tras iniciar sesión, la app valida el token mediante
+`GET /users/me` y permite entrar a `/shop`; las rutas privadas redirigen a la
+landing si no hay una sesión activa. Al recargar, la sesión de la pestaña se
+valida de nuevo con el API Gateway. Dentro del área privada solo se muestra la
+opción de cerrar sesión.
+
+Login, registro y validación de sesión consumen `/auth/login`,
+`/auth/register` y `/users/me` a través del API Gateway. En desarrollo, Vite
+reenvía `/api/*` a `http://localhost:3000/*`; inicia el Gateway y Users Service
+para usar la autenticación. En otro entorno, define `VITE_API_BASE_URL` con la
+URL base del Gateway (sin el prefijo `/api`) y sirve el frontend en el mismo
+origen. El Gateway actual no habilita CORS; para usar orígenes distintos,
 configura CORS en el proxy de despliegue o añade una política de orígenes
 permitidos al Gateway.
+
+El guard de rutas mejora la navegación, pero no sustituye la autorización del
+backend. Los endpoints protegidos deben seguir validando el JWT y los permisos
+en Users Service o en el servicio correspondiente.
 
 El registro requiere correo institucional, nombres, apellidos, tipo de
 vinculación (estudiante o docente) y una contraseña de al menos 8 caracteres

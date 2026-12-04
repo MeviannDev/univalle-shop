@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { LandingFooter } from '../../users/components/landing/LandingFooter'
 import {
   createCatalogProduct,
   getCatalogProducts,
@@ -242,49 +241,9 @@ export function CatalogPage() {
 
   return (
     <>
-      <a className="skip-link" href="#contenido">
+            <a className="skip-link" href="#contenido">
         Saltar al contenido
       </a>
-      <header className="site-header">
-        <div className="header-inner">
-          <a className="brand" href="/" aria-label="Univalle Shop, página principal">
-            <span className="brand-mark" aria-hidden="true">
-              <svg viewBox="0 0 32 32" fill="none">
-                <path d="M7.5 11h17l-1.4 14h-14L7.5 11Z" />
-                <path d="M12 12V8.5a4 4 0 0 1 8 0V12" />
-                <path d="M12.5 17h7" />
-              </svg>
-            </span>
-            <span className="brand-name">
-              Univalle <strong>Shop</strong>
-            </span>
-          </a>
-          <nav className="main-nav" aria-label="Navegación principal">
-            <a href="/">Inicio</a>
-            <a href="#categorias">Categorías</a>
-          </nav>
-          <div className="header-actions">
-            <button
-              className="button button-outline catalog-add-toggle"
-              type="button"
-              aria-expanded={addFormOpen}
-              aria-controls="add-product-form"
-              onClick={() => {
-                setAddFormOpen((open) => !open)
-                setAdminLoginError('')
-                setCreateError('')
-                setCreateSuccess('')
-              }}
-            >
-              Administración
-            </button>
-            <a className="button button-small" href="#productos">
-              Ver productos
-            </a>
-          </div>
-        </div>
-      </header>
-
       <main id="contenido">
         <section className="catalog-hero page-width" id="inicio">
           <div className="catalog-hero-copy">
@@ -303,6 +262,20 @@ export function CatalogPage() {
             <a className="button button-primary" href="#productos">
               Explorar catálogo <span aria-hidden="true">↗</span>
             </a>
+            <button
+              className="button button-outline catalog-add-toggle"
+              type="button"
+              aria-expanded={addFormOpen}
+              aria-controls="add-product-form"
+              onClick={() => {
+                setAddFormOpen((open) => !open)
+                setAdminLoginError('')
+                setCreateError('')
+                setCreateSuccess('')
+              }}
+            >
+              Administración
+            </button>
           </div>
           <div className="catalog-hero-note" aria-hidden="true">
             <span>UNIVALLE</span>
@@ -586,7 +559,6 @@ export function CatalogPage() {
           </div>
         </section>
       </main>
-      <LandingFooter />
     </>
   )
 }
