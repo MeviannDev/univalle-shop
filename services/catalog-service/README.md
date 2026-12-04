@@ -29,6 +29,13 @@ carga inicial de productos existentes al iniciar. Configura
 `SEARCH_SERVICE_URL` con la URL accesible desde Catalog; por defecto es
 `http://localhost:3007`.
 
+Crear productos requiere un JWT de Users con rol `ADMIN`. Configura el mismo
+`JWT_SECRET` en Users y Catalog; el endpoint público de lectura no requiere
+autenticación. En Compose, define `ADMIN_EMAIL` y `ADMIN_PASSWORD` para crear la
+cuenta administradora inicial en Users. La contraseña debe tener al menos 8
+caracteres, una mayúscula, un número y un símbolo, y el correo debe usar el
+dominio institucional configurado.
+
 ## Ejecutar localmente
 
 Requiere Node.js 22 o superior. Copia `.env.example` a `.env` y ejecuta:

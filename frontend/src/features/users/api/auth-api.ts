@@ -7,6 +7,13 @@ interface ApiErrorBody {
   message?: unknown
 }
 
+interface AdminLoginResponse {
+  accessToken: string
+  user: {
+    role: 'ADMIN'
+  }
+}
+
 export interface RegisterInput {
   email: string
   firstName: string
@@ -75,6 +82,21 @@ export async function loginUser(
   return {
     accessToken: result.accessToken,
     user: result.user,
+  }
+}
+export async function loginAsAdmin(
+  email: string,
+  password: string,
+): Promise<AdminLoginResponse> {
+  const { accessToken, user } = await loginUser(email, password)
+
+  if (user.role !== 'ADMIN') {
+    throw new Error('Esta opción está disponible únicamente para administradores.')
+  }
+
+  return {
+    accessToken,
+    user: { role: 'ADMIN' },
   }
 }
 

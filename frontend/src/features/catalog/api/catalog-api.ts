@@ -9,6 +9,15 @@ export interface Product {
   active: boolean
 }
 
+export interface CreateProductInput {
+  name: string
+  description: string
+  price: number
+  category: string
+  images: string[]
+  stock: number
+}
+
 function isProduct(value: unknown): value is Product {
   if (typeof value !== 'object' || value === null) {
     return false
@@ -39,6 +48,42 @@ export async function getCatalogProducts(
   const data: unknown = await response.json()
   if (!Array.isArray(data) || !data.every(isProduct)) {
     throw new Error('La respuesta del catálogo tiene un formato inesperado.')
+  }
+
+  return data
+}
+
+export async function createCatalogProduct(
+  product: CreateProductInput,
+  accessToken: string,
+): Promise<Product> {
+  const response = await fetch('/products', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(product),
+  })
+
+  if (!response.ok) {
+    const responseBody: unknown = await response.json().catch(() => null)
+    const message =
+      typeof responseBody === 'object' &&
+      responseBody !== null &&
+      'message' in responseBody
+        ? responseBody.message
+        : null
+    throw new Error(
+      typeof message === 'string'
+        ? message
+        : `No fue posible agregar el producto (${response.status}).`,
+    )
+  }
+
+  const data: unknown = await response.json()
+  if (!isProduct(data)) {
+    throw new Error('La respuesta de creación tiene un formato inesperado.')
   }
 
   return data

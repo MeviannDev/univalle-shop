@@ -39,6 +39,21 @@ estar activos. Catalog registra altas, cambios y eliminaciones en un outbox
 transaccional y Search actualiza su índice con reintentos; los productos
 existentes también se indexan al iniciar Catalog.
 
+La creación de productos requiere iniciar sesión con una cuenta `ADMIN`.
+`POST /products` verifica el JWT y el rol en Catalog; no depende solo de ocultar
+el formulario. Para el entorno Compose, configura `ADMIN_EMAIL` y
+`ADMIN_PASSWORD` para sembrar la cuenta inicial y usa el mismo `JWT_SECRET` en
+Users y Catalog. Puedes copiar `services/users-service/.env.example` a
+`services/users-service/.env`, completar esas tres variables y arrancar desde
+la raíz del repositorio con:
+
+```powershell
+docker compose --env-file services/users-service/.env -f services/compose.yaml up --build api-gateway
+```
+
+La contraseña del administrador debe tener al menos 8 caracteres, una
+mayúscula, un número y un símbolo; el correo debe usar el dominio institucional.
+
 ## Identidad visual
 
 Usa esta paleta y estos criterios como referencia para las nuevas páginas:
