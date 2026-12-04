@@ -8,7 +8,11 @@ export class ChangeUserRole {
   async execute(command: ChangeRoleCommand) {
     requireAdmin(command.actorRole);
     const user = await requireUser(this.users, command.userId);
-    user.changeRole(Role.create(command.role), command.actorId);
+    user.changeRole(
+      Role.create(command.role),
+      command.actorId,
+      command.vinculationType,
+    );
     await this.users.save(user);
     return user.toProfile();
   }

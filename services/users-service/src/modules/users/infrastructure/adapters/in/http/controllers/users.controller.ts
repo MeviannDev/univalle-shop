@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -40,6 +41,7 @@ import { AddressDto, UpdateAddressDto } from '../dto/address.dto.js';
 import { ChangePasswordDto } from '../dto/change-password.dto.js';
 import { ChangeUserRoleDto, UpdateUserStatusDto } from '../dto/admin.dto.js';
 import { UpdateProfileDto } from '../dto/update-profile.dto.js';
+import { ListUsersQueryDto } from '../dto/list-users-query.dto.js';
 import { UserProfileResponseDto } from '../dto/user-profile-response.dto.js';
 
 @Controller('users')
@@ -238,10 +240,16 @@ export class UsersController {
   @Roles('ADMIN')
   @ApiOperation({
     summary: 'Listar usuarios',
-    description: 'Devuelve la lista de usuarios. Requiere el rol ADMIN.',
+    description:
+      'Devuelve usuarios filtrados opcionalmente por rol, estado y tipo de vinculación. Los filtros se combinan. Requiere el rol ADMIN.',
   })
-  list(@CurrentUser() user: AccessTokenClaims) {
-    return this.listUsers.execute(user.role);
+  @ApiOkResponse({ type: UserProfileResponseDto, isArray: true })
+  @ApiBadRequestResponse({ description: 'Los filtros enviados no son válidos.' })
+  list(
+    @CurrentUser() user: AccessTokenClaims,
+    @Query() filters: ListUsersQueryDto,
+  ) {
+    return this.listUsers.execute(user.role, filters);
   }
 
   @Patch(':id/status')
@@ -295,7 +303,7 @@ export class UsersController {
     examples: {
       cliente: {
         summary: 'Asignar rol CUSTOMER',
-        value: { role: 'CUSTOMER' },
+        value: { role: 'CUSTOMER', vinculationType: 'ESTUDIANTE' },
       },
       administrador: {
         summary: 'Asignar rol ADMIN',
@@ -313,6 +321,7 @@ export class UsersController {
       actorId: user.sub,
       actorRole: user.role,
       role: body.role,
+      vinculationType: body.vinculationType,
     });
   }
 }

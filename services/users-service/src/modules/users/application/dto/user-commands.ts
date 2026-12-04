@@ -1,6 +1,7 @@
 import { AddressProps } from '../../domain/value-objects/address.js';
 import { RoleValue } from '../../domain/value-objects/role.js';
-import { VinculationTypeValue } from '../../domain/value-objects/vinculation-type.js';
+
+export type CustomerVinculationType = 'ESTUDIANTE' | 'DOCENTE';
 
 export interface RegisterUserCommand {
   email: string;
@@ -9,7 +10,7 @@ export interface RegisterUserCommand {
   primaryPhone?: string;
   marketingConsent?: boolean;
   password: string;
-  vinculationType: VinculationTypeValue;
+  vinculationType: CustomerVinculationType;
 }
 
 export interface UpdateProfileCommand {
@@ -17,7 +18,7 @@ export interface UpdateProfileCommand {
   lastName?: string;
   primaryPhone?: string | null;
   marketingConsent?: boolean;
-  vinculationType?: VinculationTypeValue;
+  vinculationType?: CustomerVinculationType;
 }
 
 export type AddAddressCommand = Omit<AddressProps, 'id' | 'isDefault'> & {
@@ -29,4 +30,5 @@ export type ChangeRoleCommand = {
   actorId: string;
   actorRole: RoleValue;
   role: RoleValue;
+  vinculationType?: CustomerVinculationType;
 };

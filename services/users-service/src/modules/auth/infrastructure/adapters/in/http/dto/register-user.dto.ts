@@ -74,10 +74,11 @@ export class RegisterUserDto {
   password!: string;
 
   @ApiProperty({
-    description: 'Tipo de vinculación con la institución.',
-    enum: ['ESTUDIANTE', 'DOCENTE', 'ADMINISTRATIVO'],
+    description:
+      'Tipo de vinculación del cliente. ADMINISTRATIVO se asigna exclusivamente a usuarios con rol ADMIN.',
+    enum: ['ESTUDIANTE', 'DOCENTE'],
     example: 'ESTUDIANTE',
   })
-  @IsEnum(['ESTUDIANTE', 'DOCENTE', 'ADMINISTRATIVO'])
-  vinculationType!: 'ESTUDIANTE' | 'DOCENTE' | 'ADMINISTRATIVO';
+  @IsEnum(['ESTUDIANTE', 'DOCENTE'])
+  vinculationType!: 'ESTUDIANTE' | 'DOCENTE';
 }

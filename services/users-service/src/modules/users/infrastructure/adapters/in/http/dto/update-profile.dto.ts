@@ -55,11 +55,12 @@ export class UpdateProfileDto {
   marketingConsent?: boolean;
 
   @ApiPropertyOptional({
-    description: 'Tipo de vinculación con la institución.',
-    enum: ['ESTUDIANTE', 'DOCENTE', 'ADMINISTRATIVO'],
+    description:
+      'Tipo de vinculación del cliente. ADMINISTRATIVO se reserva para usuarios con rol ADMIN.',
+    enum: ['ESTUDIANTE', 'DOCENTE'],
     example: 'ESTUDIANTE',
   })
   @ValidateIf((_object, value) => value !== undefined)
-  @IsEnum(['ESTUDIANTE', 'DOCENTE', 'ADMINISTRATIVO'])
-  vinculationType?: 'ESTUDIANTE' | 'DOCENTE' | 'ADMINISTRATIVO';
+  @IsEnum(['ESTUDIANTE', 'DOCENTE'])
+  vinculationType?: 'ESTUDIANTE' | 'DOCENTE';
 }

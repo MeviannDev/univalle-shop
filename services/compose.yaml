@@ -115,7 +115,7 @@ services:
       MONGODB_URI: mongodb://mongodb-users:27017/univalle_users
       MONGODB_DATABASE: univalle_users
       JWT_SECRET: ${JWT_SECRET:-development-only-secret-change-before-deploy-32}
-      USERS_SERVICE_URL: http://users-service:3002
+      USERS_SERVICE_URL: ${USERS_PUBLIC_URL:-http://localhost:3000}
       INSTITUTIONAL_EMAIL_DOMAIN: ${INSTITUTIONAL_EMAIL_DOMAIN:-correounivalle.edu.co}
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
@@ -147,6 +147,7 @@ services:
       NODE_ENV: ${NODE_ENV:-development}
       PORT: 3006
       MONGODB_URI: mongodb://mongodb-catalog:27017/univalle_catalog?replicaSet=rs0
+      SEARCH_SERVICE_URL: http://search-service:3000
       INTERNAL_SERVICE_API_KEY: ${INTERNAL_SERVICE_API_KEY:-development-only-internal-api-key-change-before-deploy}
     healthcheck:
       test:
@@ -303,6 +304,10 @@ services:
       context: ../api-gateway
     restart: unless-stopped
     depends_on:
+      catalog-service:
+        condition: service_healthy
+      search-service:
+        condition: service_healthy
       users-service:
         condition: service_healthy
       orders-service:
@@ -314,6 +319,8 @@ services:
       PORT: 3000
       USERS_SERVICE_URL: http://users-service:3002
       ORDERS_SERVICE_URL: http://orders-service:3001/api
+      CATALOG_SERVICE_URL: http://catalog-service:3006
+      SEARCH_SERVICE_URL: http://search-service:3000
     healthcheck:
       test:
         [
