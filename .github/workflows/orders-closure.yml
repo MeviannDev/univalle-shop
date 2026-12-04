@@ -10,6 +10,16 @@ jobs:
   unit:
     name: Build and unit/e2e tests
     runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:8
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     defaults:
       run:
         working-directory: .
@@ -35,6 +45,8 @@ jobs:
 
       - name: Catalog
         working-directory: services/catalog-service
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/univalle_catalog
         run: |
           npm ci
           npm run lint
@@ -72,7 +84,7 @@ jobs:
         run: docker compose -f services/compose.yaml up -d
       - name: Wait for health
         run: |
-          timeout 180 bash -c 'until docker compose -f services/compose.yaml ps --format json | jq -s -e "length >= 14 and all(.[]; .Health == \"healthy\")"; do sleep 5; done'
+          timeout 180 bash -c 'until docker compose -f services/compose.yaml ps --format json | jq -s -e "length >= 14 and all(.[]; if .Service == \"mailpit\" then .State == \"running\" else .Health == \"healthy\" end)"; do sleep 5; done'
       - name: Compose E2E
         working-directory: api-gateway
         run: npm run test:e2e:compose
