@@ -6,8 +6,8 @@ services:
     environment:
       PORT: 3006
       MONGODB_URI: mongodb://mongo:27017/univalle_catalog?replicaSet=rs0
-      JWT_SECRET: ${JWT_SECRET:-development-only-secret-change-before-deploy-32}
       SEARCH_SERVICE_URL: http://host.docker.internal:3007
+      USERS_SERVICE_URL: ${USERS_SERVICE_URL:-http://host.docker.internal:3002}
       INTERNAL_SERVICE_API_KEY: ${INTERNAL_SERVICE_API_KEY:-development-only-internal-api-key-change-before-deploy}
     ports:
       - '3006:3006'

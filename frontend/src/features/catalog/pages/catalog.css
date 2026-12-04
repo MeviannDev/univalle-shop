@@ -29,6 +29,10 @@
   line-height: 1.8;
 }
 
+.catalog-add-toggle {
+  margin-left: 12px;
+}
+
 .catalog-hero-note {
   position: relative;
   display: flex;

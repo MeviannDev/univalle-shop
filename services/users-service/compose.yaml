@@ -32,7 +32,7 @@ services:
     environment:
       NODE_ENV: ${NODE_ENV:-development}
       PORT: 3002
-      JWT_SECRET: ${JWT_SECRET:-local-only-change-this-secret-before-deploy-32}
+      JWT_SECRET: ${JWT_SECRET:?Set a private random JWT_SECRET in users-service/.env}
       MONGODB_URI: mongodb://mongodb:27017/univalle_users
       INSTITUTIONAL_EMAIL_DOMAIN: ${INSTITUTIONAL_EMAIL_DOMAIN:-correounivalle.edu.co}
       USERS_SERVICE_URL: ${USERS_SERVICE_URL:-http://localhost:3002}

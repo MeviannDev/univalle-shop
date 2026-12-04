@@ -10,6 +10,7 @@ import {
   type SearchProductsResponse,
 } from '../../search/api/search-api'
 import { loginAsAdmin } from '../../users/api/auth-api'
+import { useAuth } from '../../users/context/useAuth'
 
 const ADMIN_TOKEN_KEY = 'univalle-shop-admin-token'
 
@@ -53,6 +54,9 @@ function ProductCard({ product }: { product: Product }) {
 }
 
 export function CatalogPage() {
+  const { state: authState } = useAuth()
+  const isAdmin =
+    authState.status === 'authenticated' && authState.user.role === 'ADMIN'
   const [products, setProducts] = useState<Product[]>([])
   const [addFormOpen, setAddFormOpen] = useState(false)
   const [adminToken, setAdminToken] = useState(
@@ -262,20 +266,22 @@ export function CatalogPage() {
             <a className="button button-primary" href="#productos">
               Explorar catálogo <span aria-hidden="true">↗</span>
             </a>
-            <button
-              className="button button-outline catalog-add-toggle"
-              type="button"
-              aria-expanded={addFormOpen}
-              aria-controls="add-product-form"
-              onClick={() => {
-                setAddFormOpen((open) => !open)
-                setAdminLoginError('')
-                setCreateError('')
-                setCreateSuccess('')
-              }}
-            >
-              Administración
-            </button>
+            {isAdmin && (
+              <button
+                className="button button-outline catalog-add-toggle"
+                type="button"
+                aria-expanded={addFormOpen}
+                aria-controls="add-product-form"
+                onClick={() => {
+                  setAddFormOpen((open) => !open)
+                  setAdminLoginError('')
+                  setCreateError('')
+                  setCreateSuccess('')
+                }}
+              >
+                Administración
+              </button>
+            )}
           </div>
           <div className="catalog-hero-note" aria-hidden="true">
             <span>UNIVALLE</span>
@@ -286,7 +292,7 @@ export function CatalogPage() {
 
         <section className="catalog-listing section-space" id="productos">
           <div className="page-width">
-            {addFormOpen && (
+            {isAdmin && addFormOpen && (
               <section className="catalog-add-panel" id="add-product-form">
                 <div className="catalog-add-heading">
                   <div>

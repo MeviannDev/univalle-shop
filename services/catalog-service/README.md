@@ -29,10 +29,14 @@ carga inicial de productos existentes al iniciar. Configura
 `SEARCH_SERVICE_URL` con la URL accesible desde Catalog; por defecto es
 `http://localhost:3007`.
 
-Crear productos requiere un JWT de Users con rol `ADMIN`. Configura el mismo
-`JWT_SECRET` en Users y Catalog; el endpoint público de lectura no requiere
-autenticación. En Compose, define `ADMIN_EMAIL` y `ADMIN_PASSWORD` para crear la
-cuenta administradora inicial en Users. La contraseña debe tener al menos 8
+Crear, actualizar y eliminar productos requiere un JWT de Users con rol
+`ADMIN`. Catalog valida el token consultando `GET /users/me` en Users y autoriza
+según el rol y estado actuales de la cuenta; configura `USERS_SERVICE_URL` con
+la URL interna del servicio. Users y Orders deben compartir un `JWT_SECRET`
+privado aleatorio (mínimo 32 bytes), obligatorio en todos los entornos y sin
+valor predeterminado. El endpoint público de lectura no requiere autenticación.
+En Compose, define `ADMIN_EMAIL` y `ADMIN_PASSWORD` para crear la cuenta
+administradora inicial en Users. La contraseña debe tener al menos 8
 caracteres, una mayúscula, un número y un símbolo, y el correo debe usar el
 dominio institucional configurado.
 
@@ -58,7 +62,9 @@ docker compose up --build
 El API queda disponible en `http://localhost:3006`; MongoDB persiste sus datos
 en el volumen `catalog-data`. El puerto del API se puede cambiar con `PORT`.
 En Compose, el replica set anuncia el nombre interno `mongo`, y el API recibe
-su URI del propio `docker-compose.yml`.
+su URI del propio `docker-compose.yml`. Si ejecutas Catalog en Docker por
+separado, configura `USERS_SERVICE_URL` para apuntar a Users, por ejemplo
+`http://host.docker.internal:3002`.
 
 ## Documentación Swagger
 
