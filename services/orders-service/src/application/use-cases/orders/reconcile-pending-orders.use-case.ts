@@ -36,7 +36,13 @@ export class ReconcilePendingOrders
     if (this.config.get('NODE_ENV') === 'test') return;
     const intervalMs = this.positiveInteger('ORDERS_RECONCILIATION_INTERVAL_MS', 30_000);
     this.timer = setInterval(() => {
-      void this.execute();
+      void this.execute().catch((error: unknown) => {
+        this.logger.error(JSON.stringify({
+          event: 'orders.reconciliation_run_failed',
+          requestId: `reconcile-${randomUUID()}`,
+          error: error instanceof Error ? error.message : String(error),
+        }));
+      });
     }, intervalMs);
   }
 

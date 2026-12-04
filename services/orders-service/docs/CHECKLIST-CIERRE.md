@@ -13,9 +13,9 @@ ejecucion anterior del commit `ab2f504`, no a una ejecucion posterior al merge.
 
 | ID | Requisito | Estado | Evidencia | Como reproducirlo | Resultado observado |
 |---|---|---|---|---|---|
-| R1 | Compensacion fallida persistida y reintentada | CUMPLE | `services/orders-service/test/application.use-cases.spec.ts:611` | `cd services/orders-service; npm run test` | 62 pruebas pasan; el fallo queda persistido y el siguiente intento recupera la compensacion. |
+| R1 | Compensacion fallida persistida y reintentada | CUMPLE | `services/orders-service/test/application.use-cases.spec.ts:611` | `cd services/orders-service; npm run test` | 65 pruebas pasan; el fallo queda persistido y el siguiente intento recupera la compensacion. |
 | R2 | Reconciliador de pendientes antiguas con umbral configurable | CUMPLE | `services/orders-service/src/application/use-cases/orders/reconcile-pending-orders.use-case.ts:54`; `services/orders-service/.env.example:24` | Definir `ORDERS_RECONCILIATION_PENDING_AGE_MS`; `npm run test` | Compose se ejecuto con edad 15000 ms e intervalo 1000 ms. Las pruebas cubren pago aprobado y no aprobado. |
-| R3 | Claim de reconciliador idempotente bajo ejecuciones concurrentes | CUMPLE | `services/orders-service/test/mongoose-repositories.spec.ts:88` | `cd services/orders-service; npm run test -- mongoose-repositories.spec.ts` | 6 pruebas pasan contra MongoMemoryReplSet; dos instancias del repositorio reclaman concurrentemente y exactamente una obtiene la orden. No son dos procesos Nest separados. |
+| R3 | Claims de reconciliador y callback exclusivos bajo concurrencia | CUMPLE | `services/orders-service/test/mongoose-repositories.spec.ts:88` | `cd services/orders-service; npm run test -- mongoose-repositories.spec.ts` | 7 pruebas pasan contra MongoMemoryReplSet; dos repositorios compiten por un lease de reconciliacion y por el lease de callback de pago. No son dos procesos Nest separados. |
 | R4 | Callback no accesible desde el Gateway | CUMPLE | `api-gateway/src/proxy/users-proxy.controller.ts:38`; `api-gateway/test/app.e2e-spec.ts:64` | `cd api-gateway; npm run test:e2e` | 5 pruebas e2e pasan; la ruta externa de callback devuelve 404. |
 | R5 | Callback rechaza API key invalida o ausente en stack real | CUMPLE | `api-gateway/scripts/compose-flow.e2e.mjs:156` | Con Compose activo: `cd api-gateway; npm run test:e2e:compose` | La llamada directa a Orders devuelve 401 sin clave y con clave incorrecta. |
 | R6 | Stock insuficiente de punta a punta | PARCIAL | `api-gateway/scripts/compose-flow.e2e.mjs:205`; `services/catalog-service/test/inventory-reservations.spec.ts` | `npm run test:e2e:compose` y `cd services/catalog-service; npm run test` | Gateway responde 409 al intentar agregar cantidad 2 cuando stock es 1. No llega a checkout porque Orders valida y rechaza el item al agregarlo; no se presenta como checkout completo. |
@@ -34,11 +34,10 @@ ejecucion anterior del commit `ab2f504`, no a una ejecucion posterior al merge.
 
 ## Evidencia resumida de pruebas
 
-- Orders: lint OK; build OK; unitarias 7 archivos / 62 pasadas; e2e 1 archivo / 6 pasadas.
 - Catalog (post-merge): lint OK; build OK; unitarias 5 archivos / 19 pasadas; e2e 1 archivo / 2 pasadas.
 - Gateway (post-merge): lint OK; build OK; unitarias 7 archivos / 36 pasadas; e2e 1 archivo / 5 pasadas.
-- Mongo claim/lease: 6 pruebas de `mongoose-repositories.spec.ts` pasadas contra MongoMemoryReplSet; una prueba nueva verifica dos claims concurrentes.
-- Orders (post-merge): lint OK; build OK; unitarias 7 archivos / 62 pasadas; e2e 1 archivo / 6 pasadas.
+- Mongo claim/lease: 7 pruebas de `mongoose-repositories.spec.ts` pasadas contra MongoMemoryReplSet; se prueban claims concurrentes de reconciliacion y callback.
+- Orders (post-merge): lint OK; build OK; unitarias 7 archivos / 65 pasadas; e2e 1 archivo / 6 pasadas.
 - Verificacion Compose post-merge: `docker compose config --quiet` OK; `docker compose build` FALLÓ porque Docker Desktop/Linux engine no estaba disponible. No se ejecutaron `up` ni `npm run test:e2e:compose` post-merge.
 - Evidencia Compose previa al merge, commit `ab2f504`: build de siete imagenes, 14 servicios/controles healthy, `npm run test:e2e:compose` PASS y `docker compose down` sin `-v` conservando volumenes.
 

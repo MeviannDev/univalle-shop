@@ -154,6 +154,7 @@ export class InMemoryOrderRepository implements OrderRepository {
     limit: number,
     leaseUntil: Date,
   ) {
+    this.throwIfFailed();
     const claimed = [];
     for (const order of this.orders.values()) {
       if (claimed.length >= limit) break;
@@ -172,6 +173,30 @@ export class InMemoryOrderRepository implements OrderRepository {
       }
     }
     return claimed;
+  }
+
+  async claimForPaymentResult(
+    orderId: OrderId,
+    leaseUntil: Date,
+  ): Promise<boolean> {
+    this.throwIfFailed();
+    const order = this.orders.get(orderId.value);
+    if (!order) return false;
+    const currentLease = order.reconciliationLockedUntil;
+    if (currentLease && currentLease > new Date()) return false;
+    order.lockReconciliation(leaseUntil);
+    return true;
+  }
+
+  async releasePaymentResultClaim(
+    orderId: OrderId,
+    leaseUntil: Date,
+  ): Promise<void> {
+    this.throwIfFailed();
+    const order = this.orders.get(orderId.value);
+    if (order?.reconciliationLockedUntil?.getTime() === leaseUntil.getTime()) {
+      order.unlockReconciliation();
+    }
   }
 
   private paginate(orders: Order[], request: PageRequest): Page<Order> {

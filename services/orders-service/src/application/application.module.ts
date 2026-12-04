@@ -89,7 +89,7 @@ const useCaseProviders = [
   },
   {
     provide: ApplyPaymentResult,
-    inject: [ORDER_REPOSITORY, CATALOG_SERVICE, PAYMENT_SERVICE],
+    inject: [ORDER_REPOSITORY, CATALOG_SERVICE, PAYMENT_SERVICE, ConfigService],
     useFactory: (...dependencies: ConstructorParameters<typeof ApplyPaymentResult>) =>
       new ApplyPaymentResult(...dependencies),
   },

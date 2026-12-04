@@ -66,4 +66,6 @@ export interface OrderRepository {
     limit: number,
     leaseUntil: Date,
   ): Promise<readonly Order[]>;
+  claimForPaymentResult(orderId: OrderId, leaseUntil: Date): Promise<boolean>;
+  releasePaymentResultClaim(orderId: OrderId, leaseUntil: Date): Promise<void>;
 }

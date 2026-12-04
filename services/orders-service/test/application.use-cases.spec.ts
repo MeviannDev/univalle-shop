@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { Logger } from '@nestjs/common';
+import { describe, expect, it, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import { AddItemToCart } from '../src/application/use-cases/cart/add-item-to-cart.use-case.js';
 import { ClearCart } from '../src/application/use-cases/cart/clear-cart.use-case.js';
@@ -497,6 +498,67 @@ describe('casos de uso de órdenes', () => {
     ).rejects.toBeInstanceOf(InvalidPaymentResultError);
   });
 
+  it('serializa callbacks concurrentes con resultados distintos para el mismo evento', async () => {
+    const state = fixture();
+    const order = await seedOrder(state, 'concurrent-payment-result');
+    const reservationId = order.reservationIds[0]!;
+    await state.catalog.reserveStock({
+      reservationId,
+      productId,
+      quantity: new Quantity(2),
+    });
+    const useCase = new ApplyPaymentResult(
+      state.orders,
+      state.catalog,
+      state.payments,
+    );
+    let releaseCommit!: () => void;
+    let signalCommit!: () => void;
+    const commitGate = new Promise<void>((resolve) => {
+      releaseCommit = resolve;
+    });
+    const commitStarted = new Promise<void>((resolve) => {
+      signalCommit = resolve;
+    });
+    const commitStock = state.catalog.commitStock.bind(state.catalog);
+    state.catalog.commitStock = async (id) => {
+      signalCommit();
+      await commitGate;
+      await commitStock(id);
+    };
+
+    const approvedCallback = useCase.execute({
+      result: {
+        paymentId: order.paymentId!,
+        orderId: order.id,
+        result: 'APPROVED',
+        eventId: 'concurrent-conflicting-event',
+      },
+    });
+    try {
+      await commitStarted;
+      await expect(
+        useCase.execute({
+          result: {
+            paymentId: order.paymentId!,
+            orderId: order.id,
+            result: 'REJECTED',
+            eventId: 'concurrent-conflicting-event',
+          },
+        }),
+      ).rejects.toBeInstanceOf(ExternalServiceUnavailableError);
+    } finally {
+      releaseCommit();
+    }
+
+    const approved = await approvedCallback;
+    expect(approved.order.status.value).toBe('PAID');
+    expect(
+      (await state.orders.findPaymentEvent('concurrent-conflicting-event'))
+        ?.result,
+    ).toBe('APPROVED');
+  });
+
   it('ApplyPaymentResult libera stock ante rechazo y rechaza una referencia de pago ajena', async () => {
     const state = fixture();
     await state.carts.save(createCart());
@@ -608,6 +670,35 @@ describe('casos de uso administrativos', () => {
 });
 
 describe('reconciliador de órdenes', () => {
+  it('registra errores de una ejecución programada sin dejar un rechazo sin manejar', async () => {
+    vi.useFakeTimers();
+    const state = fixture();
+    state.orders.failure = new Error('Mongo unavailable');
+    const loggedError = vi
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    const reconciler = new ReconcilePendingOrders(
+      state.orders,
+      state.catalog,
+      state.payments,
+      new ConfigService({
+        NODE_ENV: 'development',
+        ORDERS_RECONCILIATION_INTERVAL_MS: '1000',
+      }),
+    );
+    reconciler.onModuleInit();
+    try {
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(loggedError).toHaveBeenCalledWith(
+        expect.stringContaining('"event":"orders.reconciliation_run_failed"'),
+      );
+    } finally {
+      reconciler.onModuleDestroy();
+      loggedError.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it('persiste una compensación fallida y la recupera en el siguiente intento', async () => {
     const state = fixture();
     const order = await seedOrder(state, 'order-reconcile-release');

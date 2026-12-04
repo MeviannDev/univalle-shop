@@ -64,8 +64,11 @@ Variables configurables:
 | `ORDERS_RECONCILIATION_PENDING_AGE_MS` | `300000` | Antigüedad mínima de una orden pendiente |
 | `ORDERS_RECONCILIATION_MAX_ATTEMPTS` | `10` | Máximo de reintentos persistidos |
 | `ORDERS_RECONCILIATION_LIMIT` | `50` | Órdenes reclamadas por ejecución |
-| `ORDERS_RECONCILIATION_LEASE_MS` | `60000` | Duración del bloqueo de reconciliación |
+| `ORDERS_RECONCILIATION_LEASE_MS` | `60000` | Duración del lease compartido por reconciliación y callbacks de pago |
 
 Las operaciones usan claves idempotentes para reservas y pagos. Una ejecución
 repetida no cambia de nuevo una orden ya resuelta y deja `compensation` visible
-en la orden cuando el servicio externo continúa fallando.
+en la orden cuando el servicio externo continúa fallando. Los callbacks para
+una misma orden se serializan; si otro callback mantiene el lease, Orders
+responde `503` para que Payments pueda reintentar sin aplicar efectos en
+paralelo.

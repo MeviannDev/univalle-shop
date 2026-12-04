@@ -191,6 +191,33 @@ export class MongooseOrderRepository implements OrderRepository {
     return claimed;
   }
 
+  async claimForPaymentResult(
+    orderId: OrderId,
+    leaseUntil: Date,
+  ): Promise<boolean> {
+    const result = await this.orders.updateOne(
+      {
+        _id: orderId.value,
+        $or: [
+          { reconciliationLockedUntil: null },
+          { reconciliationLockedUntil: { $lte: new Date() } },
+        ],
+      },
+      { $set: { reconciliationLockedUntil: leaseUntil } },
+    ).exec();
+    return result.modifiedCount === 1;
+  }
+
+  async releasePaymentResultClaim(
+    orderId: OrderId,
+    leaseUntil: Date,
+  ): Promise<void> {
+    await this.orders.updateOne(
+      { _id: orderId.value, reconciliationLockedUntil: leaseUntil },
+      { $set: { reconciliationLockedUntil: null } },
+    ).exec();
+  }
+
   private async paginate(
     filter: Record<string, unknown>,
     page: PageRequest,

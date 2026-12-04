@@ -119,6 +119,35 @@ describe('Mongoose repositories against MongoDB replica set', () => {
     });
   });
 
+  it('solo permite que una instancia aplique callbacks de pago para una orden', async () => {
+    const userId = new UserId('customer-payment-lease');
+    const order = Order.createFromCart(
+      new OrderId('order-payment-lease'),
+      cartFor(userId),
+    );
+    await orderRepository.save(order);
+
+    const secondRepository = new MongooseOrderRepository(
+      orderModel,
+      eventModel,
+      connection,
+    );
+    const leaseUntil = new Date(Date.now() + 60_000);
+    const claims = await Promise.all([
+      orderRepository.claimForPaymentResult(order.id, leaseUntil),
+      secondRepository.claimForPaymentResult(order.id, leaseUntil),
+    ]);
+
+    expect(claims.filter(Boolean)).toHaveLength(1);
+    await orderRepository.releasePaymentResultClaim(order.id, leaseUntil);
+    expect(
+      await secondRepository.claimForPaymentResult(
+        order.id,
+        new Date(Date.now() + 60_000),
+      ),
+    ).toBe(true);
+  });
+
   it('deduplica eventId de pago con índice único y transacción', async () => {
     const userId = new UserId('customer-1');
     const order = Order.createFromCart(new OrderId('order-payment'), cartFor(userId));
