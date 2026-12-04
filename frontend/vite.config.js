@@ -8,6 +8,7 @@ export default defineConfig({
     proxy: {
       '/products': 'http://localhost:3000',
       '/search': 'http://localhost:3000',
+      '/auth': 'http://localhost:3000',
     },
   },
 })

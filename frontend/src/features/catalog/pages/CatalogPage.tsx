@@ -1,10 +1,18 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { LandingFooter } from '../../users/components/landing/LandingFooter'
-import { getCatalogProducts, type Product } from '../api/catalog-api'
+import {
+  createCatalogProduct,
+  getCatalogProducts,
+  type CreateProductInput,
+  type Product,
+} from '../api/catalog-api'
 import {
   searchCatalogProducts,
   type SearchProductsResponse,
 } from '../../search/api/search-api'
+import { loginAsAdmin } from '../../users/api/auth-api'
+
+const ADMIN_TOKEN_KEY = 'univalle-shop-admin-token'
 
 function ProductCard({ product }: { product: Product }) {
   const [imageFailed, setImageFailed] = useState(false)
@@ -47,6 +55,15 @@ function ProductCard({ product }: { product: Product }) {
 
 export function CatalogPage() {
   const [products, setProducts] = useState<Product[]>([])
+  const [addFormOpen, setAddFormOpen] = useState(false)
+  const [adminToken, setAdminToken] = useState(
+    () => sessionStorage.getItem(ADMIN_TOKEN_KEY) ?? '',
+  )
+  const [adminLoginLoading, setAdminLoginLoading] = useState(false)
+  const [adminLoginError, setAdminLoginError] = useState('')
+  const [submittingProduct, setSubmittingProduct] = useState(false)
+  const [createError, setCreateError] = useState('')
+  const [createSuccess, setCreateSuccess] = useState('')
   const [search, setSearch] = useState('')
   const [searchResults, setSearchResults] =
     useState<SearchProductsResponse | null>(null)
@@ -148,6 +165,81 @@ export function CatalogPage() {
     })
   }, [products, productsById, search, searchResults, selectedCategory])
 
+  async function handleCreateProduct(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    setSubmittingProduct(true)
+    setCreateError('')
+    setCreateSuccess('')
+
+    const formData = new FormData(form)
+    const product: CreateProductInput = {
+      name: String(formData.get('name')).trim(),
+      description: String(formData.get('description')).trim(),
+      category: String(formData.get('category')).trim(),
+      price: Number(formData.get('price')),
+      stock: Number(formData.get('stock')),
+      images: String(formData.get('images'))
+        .split(/[\n,]/)
+        .map((image) => image.trim())
+        .filter(Boolean),
+    }
+
+    try {
+      const createdProduct = await createCatalogProduct(product, adminToken)
+      setProducts((currentProducts) => [
+        createdProduct,
+        ...currentProducts.filter(({ id }) => id !== createdProduct.id),
+      ])
+      setSearch('')
+      setSearchResults(null)
+      setSearchError('')
+      setSearchLoading(false)
+      setSelectedCategory('Todas')
+      setCreateSuccess(`“${createdProduct.name}” se agregó al catálogo.`)
+      form.reset()
+    } catch (createProductError) {
+      setCreateError(
+        createProductError instanceof Error
+          ? createProductError.message
+          : 'Ocurrió un error al agregar el producto.',
+      )
+    } finally {
+      setSubmittingProduct(false)
+    }
+  }
+
+  async function handleAdminLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const formData = new FormData(event.currentTarget)
+    setAdminLoginLoading(true)
+    setAdminLoginError('')
+
+    try {
+      const result = await loginAsAdmin(
+        String(formData.get('adminEmail')).trim(),
+        String(formData.get('adminPassword')),
+      )
+      sessionStorage.setItem(ADMIN_TOKEN_KEY, result.accessToken)
+      setAdminToken(result.accessToken)
+    } catch (loginError) {
+      setAdminLoginError(
+        loginError instanceof Error
+          ? loginError.message
+          : 'Ocurrió un error al iniciar sesión.',
+      )
+    } finally {
+      setAdminLoginLoading(false)
+    }
+  }
+
+  function handleAdminLogout() {
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY)
+    setAdminToken('')
+    setCreateError('')
+    setCreateSuccess('')
+  }
+
   return (
     <>
       <a className="skip-link" href="#contenido">
@@ -172,6 +264,20 @@ export function CatalogPage() {
             <a href="#categorias">Categorías</a>
           </nav>
           <div className="header-actions">
+            <button
+              className="button button-outline catalog-add-toggle"
+              type="button"
+              aria-expanded={addFormOpen}
+              aria-controls="add-product-form"
+              onClick={() => {
+                setAddFormOpen((open) => !open)
+                setAdminLoginError('')
+                setCreateError('')
+                setCreateSuccess('')
+              }}
+            >
+              Administración
+            </button>
             <a className="button button-small" href="#productos">
               Ver productos
             </a>
@@ -207,6 +313,175 @@ export function CatalogPage() {
 
         <section className="catalog-listing section-space" id="productos">
           <div className="page-width">
+            {addFormOpen && (
+              <section className="catalog-add-panel" id="add-product-form">
+                <div className="catalog-add-heading">
+                  <div>
+                    <p className="eyebrow">Área administrativa</p>
+                    <h2>{adminToken ? 'Agregar un producto.' : 'Inicia sesión.'}</h2>
+                    <p className="section-description">
+                      {adminToken
+                        ? 'Completa los datos para publicarlo en el catálogo.'
+                        : 'Ingresa con una cuenta administradora para gestionar productos.'}
+                    </p>
+                  </div>
+                  <button
+                    className="catalog-add-close"
+                    type="button"
+                    aria-label="Cerrar formulario"
+                    onClick={() => setAddFormOpen(false)}
+                  >
+                    ×
+                  </button>
+                </div>
+                {!adminToken ? (
+                  <form
+                    className="catalog-product-form catalog-admin-login"
+                    onSubmit={handleAdminLogin}
+                  >
+                    <label>
+                      Correo institucional
+                      <input
+                        name="adminEmail"
+                        type="email"
+                        autoComplete="username"
+                        required
+                      />
+                    </label>
+                    <label>
+                      Contraseña
+                      <input
+                        name="adminPassword"
+                        type="password"
+                        autoComplete="current-password"
+                        required
+                      />
+                    </label>
+                    {adminLoginError && (
+                      <p className="catalog-form-feedback is-error" role="alert">
+                        {adminLoginError}
+                      </p>
+                    )}
+                    <div className="catalog-form-actions catalog-form-wide">
+                      <button
+                        className="button button-primary"
+                        type="submit"
+                        disabled={adminLoginLoading}
+                      >
+                        {adminLoginLoading ? 'Verificando...' : 'Iniciar sesión'}
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <div className="catalog-admin-session">
+                      <span>Sesión de administrador activa en esta pestaña.</span>
+                      <button
+                        className="catalog-admin-logout"
+                        type="button"
+                        onClick={handleAdminLogout}
+                      >
+                        Cerrar sesión
+                      </button>
+                    </div>
+                    <form
+                      className="catalog-product-form"
+                      onSubmit={handleCreateProduct}
+                    >
+                      <label>
+                        Nombre
+                        <input
+                          name="name"
+                          type="text"
+                          required
+                          maxLength={120}
+                        />
+                      </label>
+                      <label>
+                        Categoría
+                        <input
+                          name="category"
+                          type="text"
+                          required
+                          maxLength={80}
+                        />
+                      </label>
+                      <label className="catalog-form-wide">
+                        Descripción
+                        <textarea
+                          name="description"
+                          required
+                          rows={3}
+                          maxLength={1000}
+                        />
+                      </label>
+                      <label>
+                        Precio (COP)
+                        <input
+                          name="price"
+                          type="number"
+                          min="0"
+                          step="any"
+                          required
+                        />
+                      </label>
+                      <label>
+                        Unidades disponibles
+                        <input
+                          name="stock"
+                          type="number"
+                          min="0"
+                          step="1"
+                          required
+                        />
+                      </label>
+                      <label className="catalog-form-wide">
+                        Imágenes (URLs separadas por coma o salto de línea)
+                        <textarea
+                          name="images"
+                          rows={2}
+                          placeholder="https://ejemplo.com/producto.jpg"
+                        />
+                      </label>
+                      {createError && (
+                        <p
+                          className="catalog-form-feedback is-error"
+                          role="alert"
+                        >
+                          {createError}
+                        </p>
+                      )}
+                      {createSuccess && (
+                        <p
+                          className="catalog-form-feedback is-success"
+                          role="status"
+                        >
+                          {createSuccess}
+                        </p>
+                      )}
+                      <div className="catalog-form-actions catalog-form-wide">
+                        <button
+                          className="button button-primary"
+                          type="submit"
+                          disabled={submittingProduct}
+                        >
+                          {submittingProduct
+                            ? 'Agregando...'
+                            : 'Agregar al catálogo'}
+                        </button>
+                        <button
+                          className="button button-outline"
+                          type="button"
+                          onClick={() => setAddFormOpen(false)}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </form>
+                  </>
+                )}
+              </section>
+            )}
             <div className="catalog-listing-heading" id="categorias">
               <div>
                 <p className="eyebrow">Descubre algo nuevo</p>

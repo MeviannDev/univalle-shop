@@ -22,6 +22,7 @@ import { InventoryReservationsController } from './infrastructure/http/inventory
 import { ProductsController } from './infrastructure/http/products.controller.js';
 import { ProductExceptionFilter } from './infrastructure/http/filters/product-exception.filter.js';
 import { InternalApiKeyGuard } from './infrastructure/http/internal-api-key.guard.js';
+import { AdminJwtGuard } from './infrastructure/http/admin-jwt.guard.js';
 import {
   InventoryReservationMongoSchema,
   InventoryReservationSchema,
@@ -55,6 +56,7 @@ import { SearchIndexOutboxWorker } from './infrastructure/persistence/mongo/sear
   controllers: [ProductsController, InventoryReservationsController],
   providers: [
     InternalApiKeyGuard,
+    AdminJwtGuard,
     ProductExceptionFilter,
     SearchIndexOutboxWorker,
     { provide: PRODUCT_REPOSITORY, useClass: MongoProductRepository },

@@ -8,11 +8,13 @@ import {
   Param,
   Patch,
   Post,
+  UseGuards,
   UseFilters,
 } from '@nestjs/common';
 import {
   ApiBody,
   ApiBadRequestResponse,
+  ApiBearerAuth,
   ApiCreatedResponse,
   ApiConflictResponse,
   ApiNoContentResponse,
@@ -21,6 +23,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { CreateProductUseCase } from '../../application/use-cases/create-product.use-case.js';
 import { DeleteProductUseCase } from '../../application/use-cases/delete-product.use-case.js';
@@ -34,6 +38,7 @@ import {
 import { ProductResponseDto } from './dto/product-response.dto.js';
 import { ProductExceptionFilter } from './filters/product-exception.filter.js';
 import { ParseProductIdPipe } from './pipes/parse-product-id.pipe.js';
+import { AdminJwtGuard } from './admin-jwt.guard.js';
 
 @Controller('products')
 @UseFilters(ProductExceptionFilter)
@@ -48,6 +53,8 @@ export class ProductsController {
   ) {}
 
   @Post()
+  @UseGuards(AdminJwtGuard)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Crear producto' })
   @ApiBody({
     type: CreateProductDto,
@@ -69,6 +76,12 @@ export class ProductsController {
   @ApiCreatedResponse({
     description: 'Producto creado.',
     type: ProductResponseDto,
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Falta un JWT válido de la cuenta administradora.',
+  })
+  @ApiForbiddenResponse({
+    description: 'El JWT pertenece a una cuenta sin rol de administrador.',
   })
   @ApiBadRequestResponse({ description: 'Los datos enviados no son válidos.' })
   create(@Body() data: CreateProductDto) {
@@ -104,6 +117,8 @@ export class ProductsController {
   }
 
   @Patch(':id')
+  @UseGuards(AdminJwtGuard)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Actualizar parcialmente un producto' })
   @ApiParam({
     name: 'id',
@@ -126,6 +141,12 @@ export class ProductsController {
     description: 'Producto actualizado.',
     type: ProductResponseDto,
   })
+  @ApiUnauthorizedResponse({
+    description: 'Falta un JWT válido de la cuenta administradora.',
+  })
+  @ApiForbiddenResponse({
+    description: 'El JWT pertenece a una cuenta sin rol de administrador.',
+  })
   @ApiBadRequestResponse({
     description: 'El ID o los datos enviados no son válidos.',
   })
@@ -138,6 +159,8 @@ export class ProductsController {
   }
 
   @Delete(':id')
+  @UseGuards(AdminJwtGuard)
+  @ApiBearerAuth()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Eliminar producto' })
   @ApiParam({
@@ -146,6 +169,12 @@ export class ProductsController {
     example: '665a1c42e249b316a38f0201',
   })
   @ApiNoContentResponse({ description: 'Producto eliminado.' })
+  @ApiUnauthorizedResponse({
+    description: 'Falta un JWT válido de la cuenta administradora.',
+  })
+  @ApiForbiddenResponse({
+    description: 'El JWT pertenece a una cuenta sin rol de administrador.',
+  })
   @ApiBadRequestResponse({ description: 'El ID no es válido.' })
   @ApiConflictResponse({
     description: 'No se puede eliminar un producto con reservas activas.',
