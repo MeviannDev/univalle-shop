@@ -510,13 +510,14 @@ Endpoint solo interno. Body:
 {
   "paymentId": "pay_123",
   "result": "APPROVED",
-  "idempotencyKey": "payment-event-123"
+  "eventId": "payment-event-123"
 }
 ```
 
 `result` puede ser `APPROVED`, `REJECTED` o `PENDING`. Responde `200` con la
-orden actualizada. Requiere autenticación entre servicios y no debe exponerse
-al cliente final mediante el Gateway.
+orden actualizada. Si otro callback está procesando la misma orden, responde
+`503` para que Payments reintente. Requiere autenticación entre servicios y no
+debe exponerse al cliente final mediante el Gateway.
 
 ### Administración
 
@@ -888,7 +889,7 @@ cuando una operación crítica no se confirmó.
 | Convención de IDs | Mongo ObjectId; UUID; prefijo | IDs string con prefijo | Equipo |
 | Límite de página | 20; 50; 100 | 20 por defecto, 100 máximo | Equipo |
 | Escritura idempotente | Buscar y guardar; inserción atómica condicional | Orders Repository garantiza una sola orden por usuario/clave y devuelve la existente en reintentos, independientemente del payload | Orders |
-| Dedupe de callbacks | En memoria; persistido atómicamente | Persistir `eventId` con el cambio de orden mediante `savePaymentResultOnce` | Pagos/Orders |
+| Dedupe de callbacks | En memoria; persistido atómicamente | Serializar callbacks por orden con un lease y persistir `eventId` con el cambio de orden mediante `savePaymentResultOnce` | Pagos/Orders |
 | Idempotencia de inventario | Reserva/liberación repetible; no repetible | `reserveStock`, `releaseStock` y `commitStock` son idempotentes por `reservationId` | Catálogo |
 | Fallo al iniciar pago | Mantener pendiente; marcar fallida y compensar | Marcar `PAYMENT_FAILED`, liberar reservas y restaurar el carrito; requiere operación idempotente en Pagos | Pagos |
 | Seguridad del callback interno | Guard en Gateway; credencial de servicio; mTLS | El adaptador interno autentica Pagos antes de invocar el caso de uso | Pagos/Usuarios |
@@ -918,6 +919,9 @@ antes de implementar adaptadores o integrar los servicios compañeros.
   idempotente propia.
 - **Callback:** Orders expone `POST /api/orders/:id/payment-result`, protegido
   por `X-Internal-Api-Key`; el evento requiere `eventId` estable para dedupe.
+  Los callbacks de una misma orden comparten el lease de
+  `ORDERS_RECONCILIATION_LEASE_MS`; si ya existe un procesamiento activo, se
+  responde `503` y Payments debe reintentar.
   La API key de ejemplo es solo local y no reemplaza identidad de servicio en
   producción.
 - Los tres adaptadores externos se seleccionan independientemente con

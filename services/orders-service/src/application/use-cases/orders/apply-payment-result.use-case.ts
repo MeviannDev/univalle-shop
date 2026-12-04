@@ -1,7 +1,9 @@
+import { ConfigService } from '@nestjs/config';
 import type { CatalogServicePort } from '../../../domain/ports/outbound/catalog-service.port.js';
 import type { OrderRepository } from '../../../domain/ports/outbound/order-repository.port.js';
 import type { PaymentServicePort } from '../../../domain/ports/outbound/payment-service.port.js';
 import type { PaymentResult } from '../../../domain/ports/outbound/payment-service.port.js';
+import { ExternalServiceUnavailableError } from '../../errors/external-service-unavailable.error.js';
 import { InvalidOrderTransitionError } from '../../../domain/errors/invalid-order-transition.error.js';
 import { OrderId } from '../../../domain/value-objects/order-id.js';
 import { InvalidPaymentResultError } from '../../errors/invalid-payment-result.error.js';
@@ -19,6 +21,7 @@ export class ApplyPaymentResult {
     private readonly orders: OrderRepository,
     private readonly catalog: CatalogServicePort,
     private readonly payments: PaymentServicePort,
+    private readonly config?: ConfigService,
   ) {}
 
   async execute(command: ApplyPaymentResultCommand): Promise<ApplyPaymentResultOutput> {
@@ -26,12 +29,43 @@ export class ApplyPaymentResult {
     if (!result.eventId.trim() || !result.paymentId.trim()) {
       throw new InvalidPaymentResultError();
     }
-    const order = await callExternal('Persistencia de órdenes', () =>
+    const existingOrder = await callExternal('Persistencia de órdenes', () =>
       this.orders.findById(new OrderId(result.orderId.value)),
     );
-    if (!order) {
+    if (!existingOrder) {
       throw new OrderNotFoundError();
     }
+
+    const leaseUntil = new Date(Date.now() + this.paymentResultLeaseMs());
+    const claimed = await callExternal('Persistencia de órdenes', () =>
+      this.orders.claimForPaymentResult(existingOrder.id, leaseUntil),
+    );
+    if (!claimed) {
+      throw new ExternalServiceUnavailableError(
+        'procesamiento de la orden',
+        new Error('Ya hay un resultado de pago en proceso para esta orden.'),
+      );
+    }
+
+    try {
+      const order = await callExternal('Persistencia de órdenes', () =>
+        this.orders.findById(new OrderId(result.orderId.value)),
+      );
+      if (!order) {
+        throw new OrderNotFoundError();
+      }
+      return await this.applyClaimedResult(order, result);
+    } finally {
+      await callExternal('Persistencia de órdenes', () =>
+        this.orders.releasePaymentResultClaim(existingOrder.id, leaseUntil),
+      );
+    }
+  }
+
+  private async applyClaimedResult(
+    order: NonNullable<Awaited<ReturnType<OrderRepository['findById']>>>,
+    result: PaymentResult,
+  ): Promise<ApplyPaymentResultOutput> {
     if (order.paymentId && order.paymentId !== result.paymentId) {
       throw new InvalidPaymentResultError();
     }
@@ -70,18 +104,25 @@ export class ApplyPaymentResult {
       result.result === 'APPROVED' &&
       ['CANCELLED', 'PAYMENT_FAILED'].includes(order.status.value)
     ) {
-      await callExternal('Pagos', () =>
-        this.payments.cancelOrRefundPayment({
-          paymentId: result.paymentId,
-          orderId: order.id,
-          idempotencyKey: `cancel-${order.id.value}`,
-        }),
-      );
-      for (const reservationId of order.reservationIds) {
-        await callExternal('Catálogo', () =>
-          this.catalog.cancelStockReservation(reservationId),
+      try {
+        await callExternal('Pagos', () =>
+          this.payments.cancelOrRefundPayment({
+            paymentId: result.paymentId,
+            orderId: order.id,
+            idempotencyKey: `cancel-${order.id.value}`,
+          }),
         );
+        for (const reservationId of order.reservationIds) {
+          await callExternal('Catálogo', () =>
+            this.catalog.cancelStockReservation(reservationId),
+          );
+        }
+      } catch (error) {
+        order.markCompensationPending('REFUND_AND_RELEASE', error);
+        await callExternal('Persistencia de órdenes', () => this.orders.save(order));
+        throw error;
       }
+      order.clearCompensation();
       order.recordPaymentEvent(result.eventId);
       const saved = await callExternal('Persistencia de órdenes', () =>
         this.orders.savePaymentResultOnce(order, result),
@@ -117,21 +158,35 @@ export class ApplyPaymentResult {
       if (!order.canTransitionTo('PAID')) {
         throw new InvalidOrderTransitionError(order.status.value, 'PAID');
       }
-      for (const reservationId of order.reservationIds) {
-        await callExternal('Catálogo', () =>
-          this.catalog.commitStock(reservationId),
-        );
+      try {
+        for (const reservationId of order.reservationIds) {
+          await callExternal('Catálogo', () =>
+            this.catalog.commitStock(reservationId),
+          );
+        }
+      } catch (error) {
+        order.markCompensationPending('COMMIT_RESERVATIONS', error);
+        await callExternal('Persistencia de órdenes', () => this.orders.save(order));
+        throw error;
       }
+      order.clearCompensation();
       order.markAsPaid();
     } else if (result.result === 'REJECTED') {
       if (!order.canTransitionTo('PAYMENT_FAILED')) {
         throw new InvalidOrderTransitionError(order.status.value, 'PAYMENT_FAILED');
       }
-      for (const reservationId of order.reservationIds) {
-        await callExternal('Catálogo', () =>
-          this.catalog.releaseStock(reservationId),
-        );
+      try {
+        for (const reservationId of order.reservationIds) {
+          await callExternal('Catálogo', () =>
+            this.catalog.releaseStock(reservationId),
+          );
+        }
+      } catch (error) {
+        order.markCompensationPending('RELEASE_RESERVATIONS', error);
+        await callExternal('Persistencia de órdenes', () => this.orders.save(order));
+        throw error;
       }
+      order.clearCompensation();
       order.markPaymentFailed();
     }
     order.recordPaymentEvent(result.eventId);
@@ -144,5 +199,13 @@ export class ApplyPaymentResult {
       );
     }
     return { order, duplicate: saved === 'duplicate' };
+  }
+
+  private paymentResultLeaseMs(): number {
+    const configured =
+      this.config?.get<string | number>('ORDERS_RECONCILIATION_LEASE_MS') ??
+      process.env.ORDERS_RECONCILIATION_LEASE_MS;
+    const parsed = Number(configured ?? 60_000);
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : 60_000;
   }
 }

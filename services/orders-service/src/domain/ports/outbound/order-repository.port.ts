@@ -60,4 +60,12 @@ export interface OrderRepository {
   ): Promise<SavePaymentResultOutcome>;
   listByUser(userId: UserId, filter: OrderFilter, page: PageRequest): Promise<Page<Order>>;
   listAll(filter: AdminOrderFilter, page: PageRequest): Promise<Page<Order>>;
+  claimForReconciliation(
+    cutoff: Date,
+    maxAttempts: number,
+    limit: number,
+    leaseUntil: Date,
+  ): Promise<readonly Order[]>;
+  claimForPaymentResult(orderId: OrderId, leaseUntil: Date): Promise<boolean>;
+  releasePaymentResultClaim(orderId: OrderId, leaseUntil: Date): Promise<void>;
 }
