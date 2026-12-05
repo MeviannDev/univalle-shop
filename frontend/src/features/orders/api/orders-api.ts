@@ -30,6 +30,12 @@ export interface Order {
 
 export type PaymentMethod = 'CARD' | 'PSE'
 
+export const CART_UPDATED_EVENT = 'univalle-shop:cart-updated'
+
+function notifyCartUpdated() {
+  window.dispatchEvent(new Event(CART_UPDATED_EVENT))
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -111,7 +117,7 @@ export async function addCartItem(
   productId: string,
   quantity = 1,
 ): Promise<Cart> {
-  return parseCart(
+  const cart = parseCart(
     await requestJson(
       '/cart/items',
       authorizedInit({
@@ -121,13 +127,15 @@ export async function addCartItem(
       }),
     ),
   )
+  notifyCartUpdated()
+  return cart
 }
 
 export async function updateCartItem(
   productId: string,
   quantity: number,
 ): Promise<Cart> {
-  return parseCart(
+  const cart = parseCart(
     await requestJson(
       `/cart/items/${encodeURIComponent(productId)}`,
       authorizedInit({
@@ -137,6 +145,8 @@ export async function updateCartItem(
       }),
     ),
   )
+  notifyCartUpdated()
+  return cart
 }
 
 export async function removeCartItem(productId: string): Promise<void> {
@@ -144,13 +154,14 @@ export async function removeCartItem(productId: string): Promise<void> {
     `/cart/items/${encodeURIComponent(productId)}`,
     authorizedInit({ method: 'DELETE' }),
   )
+  notifyCartUpdated()
 }
 
 export async function checkoutCart(
   paymentMethod: PaymentMethod,
   idempotencyKey: string,
 ): Promise<Order> {
-  return parseOrder(
+  const order = parseOrder(
     await requestJson(
       '/orders',
       authorizedInit({
@@ -163,6 +174,8 @@ export async function checkoutCart(
       }),
     ),
   )
+  notifyCartUpdated()
+  return order
 }
 
 export async function getOrder(orderId: string): Promise<Order> {

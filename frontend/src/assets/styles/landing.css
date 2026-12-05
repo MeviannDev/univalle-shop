@@ -142,8 +142,8 @@ a:focus-visible {
 
 .main-nav {
   gap: 34px;
-  margin-left: auto;
-  margin-right: 28px;
+  margin-left: 0;
+  margin-right: auto;
 }
 
 .main-nav a,
@@ -1152,7 +1152,7 @@ a:focus-visible {
     order: 3;
     width: 100%;
     flex-wrap: wrap;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 8px 18px;
     margin: 11px 0 0;
   }
