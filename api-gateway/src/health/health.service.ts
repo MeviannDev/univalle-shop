@@ -6,6 +6,7 @@ export interface ReadinessResult {
   services: {
     'users-service': 'available' | 'unavailable';
     'orders-service': 'available' | 'unavailable';
+    'recommendations-service': 'available' | 'unavailable';
   };
 }
 
@@ -14,15 +15,22 @@ export class HealthService {
   constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
 
   async checkReadiness(): Promise<ReadinessResult> {
-    const [usersAvailable, ordersAvailable] = await Promise.all([
+    const [usersAvailable, ordersAvailable, recommendationsAvailable] = await Promise.all([
       this.isAvailable(this.config.usersServiceUrl, '/api/docs'),
       this.isAvailable(this.config.ordersServiceUrl, '/health'),
+      this.isAvailable(this.config.recommendationsServiceUrl, '/api/docs'),
     ]);
     return {
-      status: usersAvailable && ordersAvailable ? 'ok' : 'unavailable',
+      status:
+        usersAvailable && ordersAvailable && recommendationsAvailable
+          ? 'ok'
+          : 'unavailable',
       services: {
         'users-service': usersAvailable ? 'available' : 'unavailable',
         'orders-service': ordersAvailable ? 'available' : 'unavailable',
+        'recommendations-service': recommendationsAvailable
+          ? 'available'
+          : 'unavailable',
       },
     };
   }

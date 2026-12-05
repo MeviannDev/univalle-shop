@@ -7,6 +7,7 @@ describe('loadAppConfig', () => {
       port: 3000,
       usersServiceUrl: new URL('http://localhost:3002'),
       ordersServiceUrl: new URL('http://localhost:3001/api'),
+      recommendationsServiceUrl: new URL('http://localhost:3004'),
     });
   });
 
@@ -35,6 +36,7 @@ describe('loadAppConfig', () => {
       port: 3100,
       usersServiceUrl: new URL('https://users.example.com/api/'),
       ordersServiceUrl: new URL('http://localhost:3001/api'),
+      recommendationsServiceUrl: new URL('http://localhost:3004'),
     });
   });
 
@@ -65,6 +67,14 @@ describe('loadAppConfig', () => {
         ORDERS_SERVICE_URL: 'http://orders.internal:3001/api/',
       }).ordersServiceUrl,
     ).toEqual(new URL('http://orders.internal:3001/api/'));
+  });
+
+  it('loads the Recommendations service URL', () => {
+    expect(
+      loadAppConfig({
+        RECOMMENDATIONS_SERVICE_URL: 'http://recommendations.internal:3004/',
+      }).recommendationsServiceUrl,
+    ).toEqual(new URL('http://recommendations.internal:3004/'));
   });
 
   it.each([

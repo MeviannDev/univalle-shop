@@ -25,6 +25,8 @@ npm run build
 - `src/features/catalog/pages`: página y estilos del catálogo.
 - `src/features/catalog/api`: consumo del API de catálogo.
 - `src/features/search/api`: consumo del API de búsqueda.
+- `src/features/recommendations`: recomendaciones personalizadas y eventos de interacción.
+- `src/features/orders`: carrito y checkout con pago simulado.
 - `src/assets/styles`: estilos globales de la experiencia.
 
 ## Catálogo y búsqueda
@@ -86,7 +88,7 @@ La landing (`/`) enlaza al inicio de sesión (`/login`) y al registro
 `GET /users/me` y permite entrar a `/shop`; las rutas privadas redirigen a la
 landing si no hay una sesión activa. Al recargar, la sesión de la pestaña se
 valida de nuevo con el API Gateway. Dentro del área privada solo se muestra la
-opción de cerrar sesión.
+opción de cerrar sesión, junto con accesos al catálogo, recomendaciones y carrito.
 
 Login, registro y validación de sesión consumen `/auth/login`,
 `/auth/register` y `/users/me` a través del API Gateway. En desarrollo, Vite
@@ -110,3 +112,18 @@ verificar el enlace enviado al correo; el inicio de sesión solo funciona despu�
 de verificarla. El enlace vence en 24 horas y es de un solo uso. Para desarrollo
 local, Users Service requiere un servidor SMTP disponible, como Mailpit; los
 mensajes capturados se consultan en `http://localhost:8025`.
+
+## Carrito, pago simulado y recomendaciones
+
+En el catálogo, los usuarios autenticados pueden agregar productos al carrito.
+La página `/cart` consulta el carrito autenticado en Orders y crea una orden con
+`POST /orders` y una clave de idempotencia. La confirmación del pago es
+simulada por Payments en el backend; la interfaz no solicita datos bancarios
+reales. En Compose, `PAYMENT_SIMULATION_RESULT` acepta `auto`, `pending`,
+`approved` o `rejected` (por defecto `auto`).
+
+La página privada `/recommendations` genera recomendaciones a partir de los
+productos disponibles y el historial de eventos del usuario. Las interacciones
+con productos y las compras aprobadas se envían a Recommendations. El API
+Gateway valida el token mediante Users y solo permite consultar o generar
+recomendaciones para la identidad autenticada.

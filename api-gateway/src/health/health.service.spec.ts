@@ -13,6 +13,7 @@ describe('HealthService', () => {
       port: 3000,
       usersServiceUrl: new URL('http://users.internal:3002/base/'),
       ordersServiceUrl: new URL('http://orders.internal:3001/api'),
+      recommendationsServiceUrl: new URL('http://recommendations.internal:3004'),
     });
 
     await expect(service.checkReadiness()).resolves.toEqual({
@@ -20,6 +21,7 @@ describe('HealthService', () => {
       services: {
         'users-service': 'available',
         'orders-service': 'available',
+        'recommendations-service': 'available',
       },
     });
     expect(fetchMock).toHaveBeenCalledWith(
@@ -30,16 +32,22 @@ describe('HealthService', () => {
       new URL('http://orders.internal:3001/api/health'),
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
+    expect(fetchMock).toHaveBeenCalledWith(
+      new URL('http://recommendations.internal:3004/api/docs'),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
   });
 
   it('reports a dependency unavailable when it responds with a server error', async () => {
     vi.stubGlobal('fetch', vi.fn()
       .mockResolvedValueOnce(new Response('ok'))
-      .mockResolvedValueOnce(new Response('', { status: 503 })));
+      .mockResolvedValueOnce(new Response('', { status: 503 }))
+      .mockResolvedValueOnce(new Response('ok')));
     const service = new HealthService({
       port: 3000,
       usersServiceUrl: new URL('http://users.internal:3002'),
       ordersServiceUrl: new URL('http://orders.internal:3001/api'),
+      recommendationsServiceUrl: new URL('http://recommendations.internal:3004'),
     });
 
     await expect(service.checkReadiness()).resolves.toEqual({
@@ -47,6 +55,7 @@ describe('HealthService', () => {
       services: {
         'users-service': 'available',
         'orders-service': 'unavailable',
+        'recommendations-service': 'available',
       },
     });
   });
@@ -57,6 +66,7 @@ describe('HealthService', () => {
       port: 3000,
       usersServiceUrl: new URL('http://users.internal:3002'),
       ordersServiceUrl: new URL('http://orders.internal:3001/api'),
+      recommendationsServiceUrl: new URL('http://recommendations.internal:3004'),
     });
 
     await expect(service.checkReadiness()).resolves.toEqual({
@@ -64,6 +74,7 @@ describe('HealthService', () => {
       services: {
         'users-service': 'unavailable',
         'orders-service': 'unavailable',
+        'recommendations-service': 'unavailable',
       },
     });
   });

@@ -2,6 +2,7 @@ export interface AppConfig {
   readonly port: number;
   readonly usersServiceUrl: URL;
   readonly ordersServiceUrl: URL;
+  readonly recommendationsServiceUrl: URL;
   readonly observe?: {
     readonly appKey: string;
     readonly appSecret: string;
@@ -29,6 +30,10 @@ export function loadAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     'ORDERS_SERVICE_URL',
     env.ORDERS_SERVICE_URL ?? 'http://localhost:3001/api',
   );
+  const recommendationsServiceUrl = loadServiceUrl(
+    'RECOMMENDATIONS_SERVICE_URL',
+    env.RECOMMENDATIONS_SERVICE_URL ?? 'http://localhost:3004',
+  );
 
   const appKey = env.OBSERVE_APP_KEY?.trim();
   const appSecret = env.OBSERVE_APP_SECRET?.trim();
@@ -43,6 +48,7 @@ export function loadAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     port,
     usersServiceUrl,
     ordersServiceUrl,
+    recommendationsServiceUrl,
     ...(appKey && appSecret ? { observe: { appKey, appSecret } } : {}),
   };
 }

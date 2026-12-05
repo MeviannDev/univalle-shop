@@ -6,6 +6,8 @@ import { AdminUsersPage } from '../features/users/pages/AdminUsersPage'
 import { ShopLayout } from '../features/shop/components/ShopLayout'
 import { ShopPage } from '../features/shop/pages/ShopPage'
 import { CatalogPage } from '../features/catalog/pages/CatalogPage'
+import { CartPage } from '../features/orders/pages/CartPage'
+import { RecommendationsPage } from '../features/recommendations/pages/RecommendationsPage'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import {
   RequireAdmin,
@@ -25,6 +27,8 @@ export function App() {
         <Route element={<ShopLayout />}>
           <Route path="/shop" element={<ShopPage />} />
           <Route path="/catalog.html" element={<CatalogPage />} />
+          <Route path="/cart" element={<CartPage />} />
+          <Route path="/recommendations" element={<RecommendationsPage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route element={<RequireAdmin />}>
             <Route path="/admin/users" element={<AdminUsersPage />} />

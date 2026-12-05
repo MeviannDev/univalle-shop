@@ -39,6 +39,20 @@ export function ShopLayout() {
               Catálogo
             </Link>
             <Link
+              className={pathname === '/recommendations' ? 'is-active' : undefined}
+              to="/recommendations"
+              aria-current={pathname === '/recommendations' ? 'page' : undefined}
+            >
+              Para ti
+            </Link>
+            <Link
+              className={pathname === '/cart' ? 'is-active' : undefined}
+              to="/cart"
+              aria-current={pathname === '/cart' ? 'page' : undefined}
+            >
+              Carrito
+            </Link>
+            <Link
               className={pathname === '/account' ? 'is-active' : undefined}
               to="/account"
               aria-current={pathname === '/account' ? 'page' : undefined}

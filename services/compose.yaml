@@ -317,6 +317,8 @@ services:
         condition: service_healthy
       orders-service:
         condition: service_healthy
+      recommendations-service:
+        condition: service_healthy
     ports:
       - "127.0.0.1:3000:3000"
     environment:
@@ -324,6 +326,7 @@ services:
       PORT: 3000
       USERS_SERVICE_URL: http://users-service:3002
       ORDERS_SERVICE_URL: http://orders-service:3001/api
+      RECOMMENDATIONS_SERVICE_URL: http://recommendations-service:3004
       CATALOG_SERVICE_URL: http://catalog-service:3006
       SEARCH_SERVICE_URL: http://search-service:3000
     healthcheck:
