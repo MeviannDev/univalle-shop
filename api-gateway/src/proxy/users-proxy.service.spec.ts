@@ -15,6 +15,7 @@ describe('UsersProxyService', () => {
       port: 3000,
       usersServiceUrl: new URL('http://users.internal:3002'),
       ordersServiceUrl: new URL('http://orders.internal:3001/api'),
+      recommendationsServiceUrl: new URL('http://recommendations.internal:3004'),
     });
     const request = {
       originalUrl: '/auth/login?source=web',
@@ -53,6 +54,7 @@ describe('UsersProxyService', () => {
       port: 3000,
       usersServiceUrl: new URL('http://localhost:3002'),
       ordersServiceUrl: new URL('http://localhost:3001/api'),
+      recommendationsServiceUrl: new URL('http://localhost:3004'),
     });
 
     await expect(
@@ -74,6 +76,7 @@ describe('UsersProxyService', () => {
       port: 3000,
       usersServiceUrl: new URL('http://localhost:3002'),
       ordersServiceUrl: new URL('http://orders.internal:3001/api'),
+      recommendationsServiceUrl: new URL('http://recommendations.internal:3004'),
     };
     const service = new UsersProxyService(config);
 
@@ -90,6 +93,33 @@ describe('UsersProxyService', () => {
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(fetchMock.mock.calls[0]?.[0].toString()).toBe(
       'http://orders.internal:3001/api/orders/order-1?expand=items',
+    );
+  });
+
+  it('forwards recommendation routes to the Recommendations service', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('ok'));
+    vi.stubGlobal('fetch', fetchMock);
+    const config = {
+      port: 3000,
+      usersServiceUrl: new URL('http://localhost:3002'),
+      ordersServiceUrl: new URL('http://orders.internal:3001/api'),
+      recommendationsServiceUrl: new URL('http://recommendations.internal:3004'),
+    };
+    const service = new UsersProxyService(config);
+
+    await service.forward(
+      {
+        originalUrl: '/recommendations/user-1',
+        method: 'GET',
+        headers: { authorization: 'Bearer access-token' },
+      } as Request,
+      config.recommendationsServiceUrl,
+      'Recommendations',
+    );
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls[0]?.[0].toString()).toBe(
+      'http://recommendations.internal:3004/recommendations/user-1',
     );
   });
 });

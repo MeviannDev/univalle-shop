@@ -1151,8 +1151,9 @@ a:focus-visible {
   .main-nav {
     order: 3;
     width: 100%;
+    flex-wrap: wrap;
     justify-content: center;
-    gap: 31px;
+    gap: 8px 18px;
     margin: 11px 0 0;
   }
 

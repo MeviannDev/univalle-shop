@@ -8,6 +8,7 @@ import './assets/styles/auth.css'
 import './assets/styles/account.css'
 import './assets/styles/landing.css'
 import './features/catalog/pages/catalog.css'
+import './features/orders/pages/checkout.css'
 
 const rootElement = document.getElementById('root')
 

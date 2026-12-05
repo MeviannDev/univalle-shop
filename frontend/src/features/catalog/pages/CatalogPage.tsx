@@ -9,12 +9,22 @@ import {
   searchCatalogProducts,
   type SearchProductsResponse,
 } from '../../search/api/search-api'
+import { addCartItem } from '../../orders/api/orders-api'
+import { recordRecommendationEvent } from '../../recommendations/api/recommendations-api'
 import { loginAsAdmin } from '../../users/api/auth-api'
 import { useAuth } from '../../users/context/useAuth'
 
 const ADMIN_TOKEN_KEY = 'univalle-shop-admin-token'
 
-function ProductCard({ product }: { product: Product }) {
+function ProductCard({
+  product,
+  adding,
+  onAddToCart,
+}: {
+  product: Product
+  adding: boolean
+  onAddToCart: (product: Product) => void
+}) {
   const [imageFailed, setImageFailed] = useState(false)
   const image = product.images[0]
 
@@ -48,6 +58,14 @@ function ProductCard({ product }: { product: Product }) {
             {product.stock > 0 ? 'Disponible' : 'Agotado'}
           </span>
         </div>
+        <button
+          className="button button-small catalog-product-add"
+          type="button"
+          disabled={product.stock === 0 || adding}
+          onClick={() => onAddToCart(product)}
+        >
+          {adding ? 'Agregando...' : 'Agregar al carrito'}
+        </button>
       </div>
     </article>
   )
@@ -77,6 +95,9 @@ export function CatalogPage() {
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   const [searchRetryKey, setSearchRetryKey] = useState(0)
+  const [addingProductId, setAddingProductId] = useState('')
+  const [cartNotice, setCartNotice] = useState('')
+  const [cartError, setCartError] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -241,6 +262,37 @@ export function CatalogPage() {
     setAdminToken('')
     setCreateError('')
     setCreateSuccess('')
+  }
+
+  async function handleAddToCart(product: Product) {
+    if (authState.status !== 'authenticated') return
+    setAddingProductId(product.id)
+    setCartNotice('')
+    setCartError('')
+    try {
+      await addCartItem(product.id)
+      try {
+        await recordRecommendationEvent({
+          userId: authState.user.id,
+          productId: product.id,
+          category: product.category,
+          type: 'view',
+        })
+        setCartNotice(`${product.name} se agregó al carrito.`)
+      } catch {
+        setCartNotice(
+          `${product.name} se agregó al carrito, pero no pudimos guardar tu interacción para personalizar recomendaciones.`,
+        )
+      }
+    } catch (addError) {
+      setCartError(
+        addError instanceof Error
+          ? addError.message
+          : 'No fue posible agregar el producto al carrito.',
+      )
+    } finally {
+      setAddingProductId('')
+    }
   }
 
   return (
@@ -548,11 +600,30 @@ export function CatalogPage() {
                 </button>
               </div>
             ) : visibleProducts.length ? (
-              <div className="catalog-product-grid">
-                {visibleProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
+              <>
+                {cartNotice && (
+                  <p className="catalog-cart-notice" role="status">
+                    {cartNotice}
+                  </p>
+                )}
+                {cartError && (
+                  <p className="catalog-cart-notice catalog-cart-error" role="alert">
+                    {cartError}
+                  </p>
+                )}
+                <div className="catalog-product-grid">
+                  {visibleProducts.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      adding={addingProductId === product.id}
+                      onAddToCart={(selectedProduct) =>
+                        void handleAddToCart(selectedProduct)
+                      }
+                    />
+                  ))}
+                </div>
+              </>
             ) : (
               <p className="catalog-message">
                 {search.trim()

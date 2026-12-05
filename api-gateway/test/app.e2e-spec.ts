@@ -25,6 +25,7 @@ describe('API Gateway (e2e)', () => {
         port: 3000,
         usersServiceUrl: new URL('http://users.internal:3002'),
         ordersServiceUrl: new URL('http://orders.internal:3001/api'),
+        recommendationsServiceUrl: new URL('http://recommendations.internal:3004'),
       })
       .compile();
 

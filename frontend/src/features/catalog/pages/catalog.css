@@ -442,6 +442,25 @@
   font-weight: 600;
 }
 
+.catalog-product-add {
+  width: 100%;
+  justify-content: center;
+  margin-top: 15px;
+}
+
+.catalog-product-add:disabled,
+.recommendation-content .button:disabled,
+.checkout-summary .button:disabled,
+.checkout-remove:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+  transform: none;
+}
+
+.catalog-cart-notice {
+  margin-top: 0;
+}
+
 .in-stock {
   color: #53745a;
 }
