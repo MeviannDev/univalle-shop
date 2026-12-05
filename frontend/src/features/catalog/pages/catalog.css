@@ -442,10 +442,25 @@
   font-weight: 600;
 }
 
+.catalog-product-cart-status {
+  display: flex;
+  min-height: 16px;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+.catalog-product-cart-status strong {
+  color: var(--color-red);
+  font-size: 11px;
+}
+
 .catalog-product-add {
   width: 100%;
   justify-content: center;
-  margin-top: 15px;
+  margin-top: 5px;
 }
 
 .catalog-product-add:disabled,

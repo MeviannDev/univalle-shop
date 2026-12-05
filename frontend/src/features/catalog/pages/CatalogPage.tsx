@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from 'react'
 import {
   createCatalogProduct,
   getCatalogProducts,
@@ -9,7 +15,12 @@ import {
   searchCatalogProducts,
   type SearchProductsResponse,
 } from '../../search/api/search-api'
-import { addCartItem } from '../../orders/api/orders-api'
+import {
+  addCartItem,
+  CART_UPDATED_EVENT,
+  getCart,
+  type Cart,
+} from '../../orders/api/orders-api'
 import { recordRecommendationEvent } from '../../recommendations/api/recommendations-api'
 import { loginAsAdmin } from '../../users/api/auth-api'
 import { useAuth } from '../../users/context/useAuth'
@@ -19,10 +30,12 @@ const ADMIN_TOKEN_KEY = 'univalle-shop-admin-token'
 function ProductCard({
   product,
   adding,
+  cartQuantity,
   onAddToCart,
 }: {
   product: Product
   adding: boolean
+  cartQuantity: number
   onAddToCart: (product: Product) => void
 }) {
   const [imageFailed, setImageFailed] = useState(false)
@@ -58,13 +71,32 @@ function ProductCard({
             {product.stock > 0 ? 'Disponible' : 'Agotado'}
           </span>
         </div>
+        <div className="catalog-product-cart-status" aria-live="polite">
+          {cartQuantity > 0 && (
+            <>
+              <span>En tu carrito:</span>
+              <strong>{cartQuantity}</strong>
+            </>
+          )}
+        </div>
         <button
           className="button button-small catalog-product-add"
           type="button"
+          aria-label={
+            adding
+              ? `Agregando ${product.name} al carrito`
+              : cartQuantity > 0
+                ? `Agregar otra unidad de ${product.name}`
+                : `Agregar ${product.name} al carrito`
+          }
           disabled={product.stock === 0 || adding}
           onClick={() => onAddToCart(product)}
         >
-          {adding ? 'Agregando...' : 'Agregar al carrito'}
+          {adding
+            ? 'Agregando...'
+            : cartQuantity > 0
+              ? '+ Agregar otra unidad'
+              : 'Agregar al carrito'}
         </button>
       </div>
     </article>
@@ -98,6 +130,44 @@ export function CatalogPage() {
   const [addingProductId, setAddingProductId] = useState('')
   const [cartNotice, setCartNotice] = useState('')
   const [cartError, setCartError] = useState('')
+  const [cartQuantities, setCartQuantities] = useState<Record<string, number>>(
+    {},
+  )
+
+  const refreshCartQuantities = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const cart: Cart = await getCart(signal)
+      if (signal?.aborted) return
+      setCartQuantities(
+        Object.fromEntries(
+          cart.items.map((item) => [item.productId, item.quantity]),
+        ),
+      )
+      setCartError('')
+    } catch (loadError) {
+      if (!signal?.aborted) {
+        setCartError(
+          loadError instanceof Error
+            ? `No fue posible consultar el carrito: ${loadError.message}`
+            : 'No fue posible consultar el carrito.',
+        )
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    // oxlint-disable-next-line react/set-state-in-effect
+    void refreshCartQuantities(controller.signal)
+    const handleCartUpdated = () => {
+      void refreshCartQuantities()
+    }
+    window.addEventListener(CART_UPDATED_EVENT, handleCartUpdated)
+    return () => {
+      controller.abort()
+      window.removeEventListener(CART_UPDATED_EVENT, handleCartUpdated)
+    }
+  }, [refreshCartQuantities])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -617,6 +687,7 @@ export function CatalogPage() {
                       key={product.id}
                       product={product}
                       adding={addingProductId === product.id}
+                      cartQuantity={cartQuantities[product.id] ?? 0}
                       onAddToCart={(selectedProduct) =>
                         void handleAddToCart(selectedProduct)
                       }
