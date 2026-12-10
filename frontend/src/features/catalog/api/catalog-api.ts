@@ -18,6 +18,18 @@ export interface CreateProductInput {
   stock: number
 }
 
+export function normalizeCategory(category: string): string {
+  return category.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es')
+}
+
+export function formatCategory(category: string): string {
+  return normalizeCategory(category).replace(
+    /(^|[\s/-])(\p{L})/gu,
+    (_, separator: string, letter: string) =>
+      `${separator}${letter.toLocaleUpperCase('es')}`,
+  )
+}
+
 function isProduct(value: unknown): value is Product {
   if (typeof value !== 'object' || value === null) {
     return false
@@ -50,7 +62,10 @@ export async function getCatalogProducts(
     throw new Error('La respuesta del catálogo tiene un formato inesperado.')
   }
 
-  return data
+  return data.map((product) => ({
+    ...product,
+    category: normalizeCategory(product.category),
+  }))
 }
 
 export async function createCatalogProduct(
@@ -86,5 +101,8 @@ export async function createCatalogProduct(
     throw new Error('La respuesta de creación tiene un formato inesperado.')
   }
 
-  return data
+  return {
+    ...data,
+    category: normalizeCategory(data.category),
+  }
 }

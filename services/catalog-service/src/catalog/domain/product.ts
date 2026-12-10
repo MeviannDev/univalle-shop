@@ -27,6 +27,10 @@ export class InvalidProductError extends Error {
   }
 }
 
+export function normalizeCategory(category: string): string {
+  return category.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
+}
+
 export class Product {
   readonly id?: string;
   readonly name: string;
@@ -63,7 +67,7 @@ export class Product {
     this.name = props.name.trim();
     this.description = props.description.trim();
     this.price = props.price;
-    this.category = props.category.trim();
+    this.category = normalizeCategory(props.category);
     this.images = [...props.images];
     this.stock = props.stock;
     this.active = props.active ?? true;

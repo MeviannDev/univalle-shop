@@ -7,7 +7,9 @@ import {
 } from 'react'
 import {
   createCatalogProduct,
+  formatCategory,
   getCatalogProducts,
+  normalizeCategory,
   type CreateProductInput,
   type Product,
 } from '../api/catalog-api'
@@ -54,7 +56,9 @@ function ProductCard({
         ) : (
           <span aria-hidden="true">✳</span>
         )}
-        <span className="catalog-product-category">{product.category}</span>
+        <span className="catalog-product-category">
+          {formatCategory(product.category)}
+        </span>
       </div>
       <div className="catalog-product-copy">
         <h3>{product.name}</h3>
@@ -235,7 +239,17 @@ export function CatalogPage() {
   }, [search, searchRetryKey])
 
   const categories = useMemo(
-    () => ['Todas', ...new Set(products.map((product) => product.category))],
+    () => {
+      const names = new Map<string, string>()
+      for (const product of products) {
+        const key = normalizeCategory(product.category)
+        if (!names.has(key)) names.set(key, formatCategory(key))
+      }
+      return [
+        { key: 'Todas', label: 'Todas' },
+        ...Array.from(names, ([key, label]) => ({ key, label })),
+      ]
+    },
     [products],
   )
 
@@ -254,7 +268,8 @@ export function CatalogPage() {
 
     return searchMatches.filter((product) => {
       const matchesCategory =
-        selectedCategory === 'Todas' || product.category === selectedCategory
+        selectedCategory === 'Todas' ||
+        normalizeCategory(product.category) === selectedCategory
       return matchesCategory
     })
   }, [products, productsById, search, searchResults, selectedCategory])
@@ -619,16 +634,16 @@ export function CatalogPage() {
                 {categories.map((category) => (
                   <button
                     className={
-                      selectedCategory === category
+                      selectedCategory === category.key
                         ? 'catalog-filter is-selected'
                         : 'catalog-filter'
                     }
-                    key={category}
+                    key={category.key}
                     type="button"
-                    aria-pressed={selectedCategory === category}
-                    onClick={() => setSelectedCategory(category)}
+                    aria-pressed={selectedCategory === category.key}
+                    onClick={() => setSelectedCategory(category.key)}
                   >
-                    {category}
+                    {category.label}
                   </button>
                 ))}
               </div>

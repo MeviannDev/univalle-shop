@@ -15,7 +15,17 @@ describe('Product', () => {
 
     expect(product.name).toBe('Cuaderno');
     expect(product.description).toBe('Cuaderno universitario');
+    expect(product.category).toBe('papelería');
     expect(product.active).toBe(true);
+  });
+
+  it('normalizes category whitespace and casing', () => {
+    const product = new Product({
+      ...validProduct,
+      category: '  TECNOLOGÍA   Y   LIBROS  ',
+    });
+
+    expect(product.category).toBe('tecnología y libros');
   });
 
   it.each([
