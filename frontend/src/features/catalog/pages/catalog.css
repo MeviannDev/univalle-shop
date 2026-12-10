@@ -182,6 +182,98 @@
   font-size: 13px;
 }
 
+.catalog-category-combobox {
+  position: relative;
+}
+
+.catalog-category-combobox input[role='combobox'] {
+  padding-right: 38px;
+}
+
+.catalog-category-combobox::after {
+  position: absolute;
+  top: 50%;
+  right: 15px;
+  color: #77716a;
+  content: '⌄';
+  font-size: 15px;
+  pointer-events: none;
+  transform: translateY(-55%);
+}
+
+.catalog-category-suggestions {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 7px);
+  right: 0;
+  left: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 5px;
+  background: #fff;
+  border: 1px solid #e3ded6;
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgb(35 28 24 / 14%);
+}
+
+.catalog-category-suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 8px 10px;
+  color: var(--color-ink);
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.catalog-category-suggestion:hover,
+.catalog-category-suggestion.is-active {
+  background: #f7f3ed;
+}
+
+.catalog-category-suggestion-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.catalog-category-suggestion-kind {
+  flex: 0 0 auto;
+  color: #77716a;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.catalog-category-suggestion.is-new {
+  margin-top: 4px;
+  color: var(--color-red-dark);
+  border-top: 1px solid #eee9e2;
+  border-radius: 0 0 5px 5px;
+  font-weight: 600;
+}
+
+.catalog-category-suggestion.is-new .catalog-category-suggestion-kind {
+  color: var(--color-red-dark);
+}
+
+.catalog-category-add-icon {
+  display: grid;
+  width: 21px;
+  height: 21px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--color-red-dark);
+  background: #f8ecee;
+  border-radius: 50%;
+  font-size: 15px;
+  line-height: 1;
+}
+
 .catalog-product-form textarea {
   min-height: 78px;
   resize: vertical;
@@ -205,6 +297,13 @@
 
 .catalog-form-wide {
   grid-column: 1 / -1;
+}
+
+.catalog-field-hint {
+  color: #77716a;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.4;
 }
 
 .catalog-form-feedback {

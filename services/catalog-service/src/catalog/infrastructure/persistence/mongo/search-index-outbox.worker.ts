@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
+import { normalizeCategory } from '../../../domain/product.js';
 import type { ProductDocument } from './product.schema.js';
 import { ProductSchema } from './product.schema.js';
 import {
@@ -159,7 +160,7 @@ export class SearchIndexOutboxWorker implements OnModuleInit, OnModuleDestroy {
           body: JSON.stringify({
             name: product.name,
             description: product.description,
-            category: product.category,
+            category: normalizeCategory(product.category),
             price: product.price,
             ...(product.images[0] ? { imageUrl: product.images[0] } : {}),
             isActive: product.active,
