@@ -112,6 +112,10 @@ export function CatalogPage() {
   const isAdmin =
     authState.status === 'authenticated' && authState.user.role === 'ADMIN'
   const [products, setProducts] = useState<Product[]>([])
+  const [existingCategories, setExistingCategories] = useState<string[]>([])
+  const [categoryInput, setCategoryInput] = useState('')
+  const [categorySuggestionsOpen, setCategorySuggestionsOpen] = useState(false)
+  const [activeCategorySuggestion, setActiveCategorySuggestion] = useState(-1)
   const [addFormOpen, setAddFormOpen] = useState(false)
   const [adminToken, setAdminToken] = useState(
     () => sessionStorage.getItem(ADMIN_TOKEN_KEY) ?? '',
@@ -182,6 +186,7 @@ export function CatalogPage() {
 
       try {
         const catalogProducts = await getCatalogProducts(controller.signal)
+        setExistingCategories(catalogProducts.map((product) => product.category))
         setProducts(catalogProducts.filter((product) => product.active))
       } catch (loadError) {
         if (!controller.signal.aborted) {
@@ -252,6 +257,50 @@ export function CatalogPage() {
     },
     [products],
   )
+  const createCategoryOptions = useMemo(() => {
+    const names = new Map<string, string>()
+    for (const category of existingCategories) {
+      const key = normalizeCategory(category)
+      if (!names.has(key)) names.set(key, formatCategory(key))
+    }
+    return Array.from(names, ([key, label]) => ({ key, label }))
+  }, [existingCategories])
+  const categorySuggestions = useMemo(() => {
+    const query = normalizeCategory(categoryInput)
+    const matchingCategories: {
+      key: string
+      label: string
+      type: 'existing' | 'new'
+    }[] = createCategoryOptions
+      .filter(
+        (category) =>
+          !query || normalizeCategory(category.label).includes(query),
+      )
+      .slice(0, 8)
+      .map((category) => ({ ...category, type: 'existing' }))
+
+    if (
+      query &&
+      !createCategoryOptions.some((category) => category.key === query)
+    ) {
+      matchingCategories.push({
+        key: query,
+        label: categoryInput.trim(),
+        type: 'new',
+      })
+    }
+
+    return matchingCategories
+  }, [categoryInput, createCategoryOptions])
+
+  function chooseCategorySuggestion(index: number) {
+    const suggestion = categorySuggestions[index]
+    if (!suggestion) return
+
+    setCategoryInput(suggestion.label)
+    setCategorySuggestionsOpen(false)
+    setActiveCategorySuggestion(-1)
+  }
 
   const productsById = useMemo(
     () => new Map(products.map((product) => [product.id, product])),
@@ -300,6 +349,13 @@ export function CatalogPage() {
         createdProduct,
         ...currentProducts.filter(({ id }) => id !== createdProduct.id),
       ])
+      setExistingCategories((currentCategories) => [
+        createdProduct.category,
+        ...currentCategories,
+      ])
+      setCategoryInput('')
+      setCategorySuggestionsOpen(false)
+      setActiveCategorySuggestion(-1)
       setSearch('')
       setSearchResults(null)
       setSearchError('')
@@ -515,12 +571,136 @@ export function CatalogPage() {
                       </label>
                       <label>
                         Categoría
-                        <input
-                          name="category"
-                          type="text"
-                          required
-                          maxLength={80}
-                        />
+                        <div className="catalog-category-combobox">
+                          <input
+                            name="category"
+                            type="text"
+                            role="combobox"
+                            placeholder="Busca o escribe una categoría"
+                            value={categoryInput}
+                            onChange={(event) => {
+                              setCategoryInput(event.target.value)
+                              setCategorySuggestionsOpen(true)
+                              setActiveCategorySuggestion(-1)
+                            }}
+                            onFocus={() => setCategorySuggestionsOpen(true)}
+                            onBlur={() => setCategorySuggestionsOpen(false)}
+                            onKeyDown={(event) => {
+                              if (event.key === 'ArrowDown') {
+                                event.preventDefault()
+                                setCategorySuggestionsOpen(true)
+                                setActiveCategorySuggestion((current) =>
+                                  categorySuggestions.length
+                                    ? Math.min(
+                                        current + 1,
+                                        categorySuggestions.length - 1,
+                                      )
+                                    : -1,
+                                )
+                              } else if (event.key === 'ArrowUp') {
+                                event.preventDefault()
+                                setCategorySuggestionsOpen(true)
+                                setActiveCategorySuggestion((current) =>
+                                  categorySuggestions.length
+                                    ? current < 0
+                                      ? categorySuggestions.length - 1
+                                      : Math.max(current - 1, 0)
+                                    : -1,
+                                )
+                              } else if (
+                                event.key === 'Enter' &&
+                                categorySuggestionsOpen &&
+                                activeCategorySuggestion >= 0
+                              ) {
+                                event.preventDefault()
+                                chooseCategorySuggestion(
+                                  activeCategorySuggestion,
+                                )
+                              } else if (event.key === 'Escape') {
+                                setCategorySuggestionsOpen(false)
+                                setActiveCategorySuggestion(-1)
+                              }
+                            }}
+                            required
+                            maxLength={80}
+                            aria-autocomplete="list"
+                            aria-expanded={
+                              categorySuggestionsOpen &&
+                              categorySuggestions.length > 0
+                            }
+                            aria-controls="catalog-category-suggestions"
+                            aria-activedescendant={
+                              activeCategorySuggestion >= 0
+                                ? `catalog-category-suggestion-${activeCategorySuggestion}`
+                                : undefined
+                            }
+                            aria-describedby="catalog-category-hint"
+                          />
+                          {categorySuggestionsOpen &&
+                            categorySuggestions.length > 0 && (
+                              <div
+                                className="catalog-category-suggestions"
+                                id="catalog-category-suggestions"
+                                role="listbox"
+                                aria-label="Sugerencias de categoría"
+                              >
+                                {categorySuggestions.map(
+                                  (suggestion, index) => (
+                                    <div
+                                      className={[
+                                        'catalog-category-suggestion',
+                                        index === activeCategorySuggestion
+                                          ? 'is-active'
+                                          : '',
+                                        suggestion.type === 'new'
+                                          ? 'is-new'
+                                          : '',
+                                      ]
+                                        .filter(Boolean)
+                                        .join(' ')}
+                                      id={`catalog-category-suggestion-${index}`}
+                                      key={`${suggestion.type}-${suggestion.key}`}
+                                      role="option"
+                                      aria-selected={
+                                        index === activeCategorySuggestion
+                                      }
+                                      onMouseDown={(event) =>
+                                        event.preventDefault()
+                                      }
+                                      onClick={() =>
+                                        chooseCategorySuggestion(index)
+                                      }
+                                    >
+                                      <span className="catalog-category-suggestion-name">
+                                        {suggestion.type === 'new' && (
+                                          <span
+                                            className="catalog-category-add-icon"
+                                            aria-hidden="true"
+                                          >
+                                            +
+                                          </span>
+                                        )}
+                                        {suggestion.type === 'new'
+                                          ? `Crear “${suggestion.label}”`
+                                          : suggestion.label}
+                                      </span>
+                                      <span className="catalog-category-suggestion-kind">
+                                        {suggestion.type === 'new'
+                                          ? 'Nueva'
+                                          : 'Existente'}
+                                      </span>
+                                    </div>
+                                  ),
+                                )}
+                              </div>
+                            )}
+                        </div>
+                        <span
+                          className="catalog-field-hint"
+                          id="catalog-category-hint"
+                        >
+                          Elige una categoría o escribe para crearla.
+                        </span>
                       </label>
                       <label className="catalog-form-wide">
                         Descripción
