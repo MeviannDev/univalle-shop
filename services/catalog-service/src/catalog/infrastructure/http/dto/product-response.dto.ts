@@ -18,6 +18,12 @@ export class ProductResponseDto {
 
   @ApiProperty({
     type: [String],
+    example: ['665a1c42e249b316a38f0201'],
+  })
+  tags!: string[];
+
+  @ApiProperty({
+    type: [String],
     example: ['https://example.com/cuaderno.jpg'],
   })
   images!: string[];

@@ -38,6 +38,20 @@ import {
   SearchIndexOutboxSchema,
 } from './infrastructure/persistence/mongo/search-index-outbox.schema.js';
 import { SearchIndexOutboxWorker } from './infrastructure/persistence/mongo/search-index-outbox.worker.js';
+import { CreateTagUseCase } from './application/use-cases/create-tag.use-case.js';
+import { DeleteTagUseCase } from './application/use-cases/delete-tag.use-case.js';
+import { ListTagsUseCase } from './application/use-cases/list-tags.use-case.js';
+import { ResetTagsUseCase } from './application/use-cases/reset-tags.use-case.js';
+import {
+  TAG_REPOSITORY,
+  type TagRepository,
+} from './application/ports/tag.repository.js';
+import { TagsController } from './infrastructure/http/tags.controller.js';
+import { MongoTagRepository } from './infrastructure/persistence/mongo/mongo-tag.repository.js';
+import {
+  TagMongoSchema,
+  TagSchema,
+} from './infrastructure/persistence/mongo/tag.schema.js';
 
 @Module({
   imports: [
@@ -51,15 +65,21 @@ import { SearchIndexOutboxWorker } from './infrastructure/persistence/mongo/sear
         name: SearchIndexOutboxSchema.name,
         schema: SearchIndexOutboxMongoSchema,
       },
+      { name: TagSchema.name, schema: TagMongoSchema },
     ]),
   ],
-  controllers: [ProductsController, InventoryReservationsController],
+  controllers: [
+    ProductsController,
+    InventoryReservationsController,
+    TagsController,
+  ],
   providers: [
     InternalApiKeyGuard,
     AdminJwtGuard,
     ProductExceptionFilter,
     SearchIndexOutboxWorker,
     { provide: PRODUCT_REPOSITORY, useClass: MongoProductRepository },
+    { provide: TAG_REPOSITORY, useClass: MongoTagRepository },
     {
       provide: INVENTORY_RESERVATION_REPOSITORY,
       useClass: MongoInventoryReservationRepository,
@@ -96,9 +116,11 @@ import { SearchIndexOutboxWorker } from './infrastructure/persistence/mongo/sear
     },
     {
       provide: CreateProductUseCase,
-      useFactory: (products: ProductRepository) =>
-        new CreateProductUseCase(products),
-      inject: [PRODUCT_REPOSITORY],
+      useFactory: (
+        products: ProductRepository,
+        tags: TagRepository,
+      ) => new CreateProductUseCase(products, tags),
+      inject: [PRODUCT_REPOSITORY, TAG_REPOSITORY],
     },
     {
       provide: ListProductsUseCase,
@@ -114,15 +136,37 @@ import { SearchIndexOutboxWorker } from './infrastructure/persistence/mongo/sear
     },
     {
       provide: UpdateProductUseCase,
-      useFactory: (products: ProductRepository) =>
-        new UpdateProductUseCase(products),
-      inject: [PRODUCT_REPOSITORY],
+      useFactory: (
+        products: ProductRepository,
+        tags: TagRepository,
+      ) => new UpdateProductUseCase(products, tags),
+      inject: [PRODUCT_REPOSITORY, TAG_REPOSITORY],
     },
     {
       provide: DeleteProductUseCase,
       useFactory: (products: ProductRepository) =>
         new DeleteProductUseCase(products),
       inject: [PRODUCT_REPOSITORY],
+    },
+    {
+      provide: CreateTagUseCase,
+      useFactory: (tags: TagRepository) => new CreateTagUseCase(tags),
+      inject: [TAG_REPOSITORY],
+    },
+    {
+      provide: ListTagsUseCase,
+      useFactory: (tags: TagRepository) => new ListTagsUseCase(tags),
+      inject: [TAG_REPOSITORY],
+    },
+    {
+      provide: DeleteTagUseCase,
+      useFactory: (tags: TagRepository) => new DeleteTagUseCase(tags),
+      inject: [TAG_REPOSITORY],
+    },
+    {
+      provide: ResetTagsUseCase,
+      useFactory: (tags: TagRepository) => new ResetTagsUseCase(tags),
+      inject: [TAG_REPOSITORY],
     },
   ],
 })
