@@ -20,6 +20,11 @@ import {
   SearchIndexOutboxStatus,
   type SearchIndexOutboxDocument,
 } from '../src/catalog/infrastructure/persistence/mongo/search-index-outbox.schema.js';
+import {
+  CategoryMongoSchema,
+  CategorySchema,
+  type CategoryDocument,
+} from '../src/catalog/infrastructure/persistence/mongo/category.schema.js';
 
 describe('SearchIndexOutboxWorker', () => {
   let replicaSet: MongoMemoryReplSet;
@@ -27,6 +32,7 @@ describe('SearchIndexOutboxWorker', () => {
   let products: Model<ProductDocument>;
   let reservations: Model<InventoryReservationDocument>;
   let outbox: Model<SearchIndexOutboxDocument>;
+  let categories: Model<CategoryDocument>;
   let productRepository: MongoProductRepository;
   let requests: { url: string; method: string; body?: string }[];
   let failSearchRequests: boolean;
@@ -49,11 +55,21 @@ describe('SearchIndexOutboxWorker', () => {
       SearchIndexOutboxSchema.name,
       SearchIndexOutboxMongoSchema,
     );
-    await Promise.all([products.init(), reservations.init(), outbox.init()]);
+    categories = connection.model<CategoryDocument>(
+      CategorySchema.name,
+      CategoryMongoSchema,
+    );
+    await Promise.all([
+      products.init(),
+      reservations.init(),
+      outbox.init(),
+      categories.init(),
+    ]);
     productRepository = new MongoProductRepository(
       products,
       reservations,
       outbox,
+      categories,
       connection,
     );
     previousSearchServiceUrl = process.env.SEARCH_SERVICE_URL;
@@ -65,6 +81,7 @@ describe('SearchIndexOutboxWorker', () => {
       products.deleteMany({}).exec(),
       reservations.deleteMany({}).exec(),
       outbox.deleteMany({}).exec(),
+      categories.deleteMany({}).exec(),
     ]);
     requests = [];
     failSearchRequests = false;
@@ -111,7 +128,7 @@ describe('SearchIndexOutboxWorker', () => {
       name: 'Cuaderno',
       description: 'Cuaderno universitario',
       price: 12000,
-      category: 'Papelería',
+      category: 'papelería',
       images: ['https://example.com/cuaderno.jpg'],
       stock: 5,
     });
@@ -135,7 +152,7 @@ describe('SearchIndexOutboxWorker', () => {
     expect(requests[0]?.method).toBe('PUT');
     expect(JSON.parse(requests[0]?.body ?? '{}')).toMatchObject({
       name: 'Cuaderno rojo',
-      category: 'Papelería',
+      category: 'papelería',
       imageUrl: 'https://example.com/cuaderno.jpg',
       isActive: true,
     });
