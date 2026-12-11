@@ -132,7 +132,7 @@ export function ShopLayout() {
   const isAccountActive = pathname === '/account' || pathname === '/admin/users'
 
   return (
-    <>
+    <div className="shop-layout">
       <header className="site-header">
         <div className="header-inner">
           <div className="brand" aria-label="Univalle Shop">
@@ -362,7 +362,7 @@ export function ShopLayout() {
       </dialog>
       <Outlet />
       <LandingFooter />
-    </>
+    </div>
   )
 }
 

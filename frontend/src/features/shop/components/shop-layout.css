@@ -1,3 +1,13 @@
+.shop-layout {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+.shop-layout > main {
+  flex: 1;
+}
+
 .shop-account-menu {
   position: relative;
   flex: 0 0 auto;
