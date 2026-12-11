@@ -135,7 +135,7 @@ describe('SearchIndexOutboxWorker', () => {
     expect(requests[0]?.method).toBe('PUT');
     expect(JSON.parse(requests[0]?.body ?? '{}')).toMatchObject({
       name: 'Cuaderno rojo',
-      category: 'Papelería',
+      category: 'papelería',
       imageUrl: 'https://example.com/cuaderno.jpg',
       isActive: true,
     });
