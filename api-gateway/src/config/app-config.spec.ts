@@ -8,6 +8,8 @@ describe('loadAppConfig', () => {
       usersServiceUrl: new URL('http://localhost:3002'),
       ordersServiceUrl: new URL('http://localhost:3001/api'),
       recommendationsServiceUrl: new URL('http://localhost:3004'),
+      catalogServiceUrl: new URL('http://localhost:3006'),
+      searchServiceUrl: new URL('http://localhost:3007'),
     });
   });
 
@@ -37,6 +39,8 @@ describe('loadAppConfig', () => {
       usersServiceUrl: new URL('https://users.example.com/api/'),
       ordersServiceUrl: new URL('http://localhost:3001/api'),
       recommendationsServiceUrl: new URL('http://localhost:3004'),
+      catalogServiceUrl: new URL('http://localhost:3006'),
+      searchServiceUrl: new URL('http://localhost:3007'),
     });
   });
 
@@ -77,6 +81,18 @@ describe('loadAppConfig', () => {
     ).toEqual(new URL('http://recommendations.internal:3004/'));
   });
 
+  it('loads Catalog and Search service URLs', () => {
+    expect(
+      loadAppConfig({
+        CATALOG_SERVICE_URL: 'http://catalog.internal:3006/api/',
+        SEARCH_SERVICE_URL: 'https://search.internal:3007/',
+      }),
+    ).toMatchObject({
+      catalogServiceUrl: new URL('http://catalog.internal:3006/api/'),
+      searchServiceUrl: new URL('https://search.internal:3007/'),
+    });
+  });
+
   it.each([
     'not a URL',
     'ftp://orders.example.com',
@@ -86,5 +102,12 @@ describe('loadAppConfig', () => {
     expect(() => loadAppConfig({ ORDERS_SERVICE_URL: url })).toThrow(
       'ORDERS_SERVICE_URL',
     );
+  });
+
+  it.each([
+    ['CATALOG_SERVICE_URL', 'ftp://catalog.example.com'],
+    ['SEARCH_SERVICE_URL', 'http://search.example.com?debug=true'],
+  ])('rejects invalid %s value %s', (name, value) => {
+    expect(() => loadAppConfig({ [name]: value })).toThrow(name);
   });
 });

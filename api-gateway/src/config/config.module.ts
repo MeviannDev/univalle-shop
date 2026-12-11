@@ -1,12 +1,12 @@
-import { Global, Module } from '@nestjs/common';
-import { APP_CONFIG, loadAppConfig } from './app-config.js';
+import { Module } from '@nestjs/common';
+import { APP_CONFIG } from './app-config.js';
+import { runtimeConfig } from './runtime-config.js';
 
-@Global()
 @Module({
   providers: [
     {
       provide: APP_CONFIG,
-      useFactory: loadAppConfig,
+      useValue: runtimeConfig,
     },
   ],
   exports: [APP_CONFIG],

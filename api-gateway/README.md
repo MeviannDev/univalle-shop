@@ -17,19 +17,19 @@ npm run start:dev
 ```
 
 El puerto del gateway se configura con `PORT` (por defecto, `3000`). Configura
-la URL de cada servicio backend mediante la variable de entorno correspondiente.
-El proxy de Users usa `USERS_SERVICE_URL` (por defecto
-`http://localhost:3002`) y el de Orders usa `ORDERS_SERVICE_URL` (por defecto
-`http://localhost:3001/api`). Orders tiene el prefijo `/api` en su servicio,
-por lo que esa parte debe incluirse en la URL de destino. Las URLs deben ser
-absolutas y usar HTTP o HTTPS.
+las URLs mediante `USERS_SERVICE_URL` (`http://localhost:3002`),
+`ORDERS_SERVICE_URL` (`http://localhost:3001/api`),
+`RECOMMENDATIONS_SERVICE_URL` (`http://localhost:3004`),
+`CATALOG_SERVICE_URL` (`http://localhost:3006`) y
+`SEARCH_SERVICE_URL` (`http://localhost:3007`). Orders conserva el prefijo
+`/api` en su URL base. Todas las URLs deben ser absolutas y usar HTTP o HTTPS.
 
-El Gateway publica `/auth/*` y `/users/*` hacia Users, y `/cart/*`,
-`/orders/*` y `/admin/orders/*` hacia Orders. Las rutas de Orders se reenvían
-conservando el prefijo del servicio; por ejemplo, `GET /orders` llega a
-`GET /api/orders`. Catalog, Payments, Search y Recommendations no se publican
-mediante el Gateway. Si el Gateway es el punto de entrada público, evita
-exponer directamente los servicios backend.
+El Gateway publica `/auth/*` y `/users/*` hacia Users; `/cart/*`, `/orders/*`
+y `/admin/orders/*` hacia Orders; `/recommendations/*` hacia Recommendations;
+`/products/*` hacia Catalog; y `/search/*` hacia Search. Las rutas de Orders
+conservan el prefijo del servicio; por ejemplo, `GET /orders` llega a
+`GET /api/orders`. Si el Gateway es el punto de entrada público, evita exponer
+directamente los servicios backend.
 
 `POST /orders/:id/payment-result` es un callback interno de Payments y no se
 publica desde el Gateway. Las solicitudes externas a esa ruta reciben `404`.
@@ -83,9 +83,10 @@ usuarios, órdenes, reservas y productos desechables.
 
 - `GET /health`: indica si el proceso del gateway está activo.
 - `GET /health/ready`: indica si el gateway puede atender solicitudes según la
-  disponibilidad de sus dependencias. Devuelve `200` cuando la comprobación es
-  satisfactoria y `503` cuando Users u Orders no están disponibles. Consulta
-  Users en `/api/docs` y Orders en `/api/health`, con un timeout de 3 segundos.
+  disponibilidad de Users, Orders y Recommendations. Devuelve `200` cuando las
+  tres comprobaciones son satisfactorias y `503` si alguna falla. Consulta
+  Users y Recommendations en `/api/docs`, y Orders en `/api/health`, con un
+  timeout de 3 segundos. Catalog y Search no forman parte de esta comprobación.
 
 ## Ejemplos
 

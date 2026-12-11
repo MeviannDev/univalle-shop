@@ -1,14 +1,12 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule, ObserveInstrument } from './app.module.js';
-import './proxy/register-catalog-search-proxies.js';
-import { loadAppConfig } from './config/app-config.js';
+import { runtimeConfig } from './config/runtime-config.js';
 
 async function bootstrap() {
-  const config = loadAppConfig();
   const app = await NestFactory.create(
     AppModule,
-    config.observe ? { instrument: ObserveInstrument } : {},
+    runtimeConfig.observe ? { instrument: ObserveInstrument } : {},
   );
-  await app.listen(config.port);
+  await app.listen(runtimeConfig.port);
 }
 await bootstrap();

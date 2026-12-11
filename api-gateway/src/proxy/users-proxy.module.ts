@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '../config/config.module.js';
+import { ProxyTransportModule } from './proxy-transport.module.js';
 import { UsersProxyController } from './users-proxy.controller.js';
-import { UsersProxyService } from './users-proxy.service.js';
 
 @Module({
+  imports: [ConfigModule, ProxyTransportModule],
   controllers: [UsersProxyController],
-  providers: [UsersProxyService],
 })
 export class UsersProxyModule {}

@@ -13,7 +13,11 @@ describe('HealthService', () => {
       port: 3000,
       usersServiceUrl: new URL('http://users.internal:3002/base/'),
       ordersServiceUrl: new URL('http://orders.internal:3001/api'),
-      recommendationsServiceUrl: new URL('http://recommendations.internal:3004'),
+      recommendationsServiceUrl: new URL(
+        'http://recommendations.internal:3004',
+      ),
+      catalogServiceUrl: new URL('http://catalog.internal:3006'),
+      searchServiceUrl: new URL('http://search.internal:3007'),
     });
 
     await expect(service.checkReadiness()).resolves.toEqual({
@@ -39,15 +43,23 @@ describe('HealthService', () => {
   });
 
   it('reports a dependency unavailable when it responds with a server error', async () => {
-    vi.stubGlobal('fetch', vi.fn()
-      .mockResolvedValueOnce(new Response('ok'))
-      .mockResolvedValueOnce(new Response('', { status: 503 }))
-      .mockResolvedValueOnce(new Response('ok')));
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response('ok'))
+        .mockResolvedValueOnce(new Response('', { status: 503 }))
+        .mockResolvedValueOnce(new Response('ok')),
+    );
     const service = new HealthService({
       port: 3000,
       usersServiceUrl: new URL('http://users.internal:3002'),
       ordersServiceUrl: new URL('http://orders.internal:3001/api'),
-      recommendationsServiceUrl: new URL('http://recommendations.internal:3004'),
+      recommendationsServiceUrl: new URL(
+        'http://recommendations.internal:3004',
+      ),
+      catalogServiceUrl: new URL('http://catalog.internal:3006'),
+      searchServiceUrl: new URL('http://search.internal:3007'),
     });
 
     await expect(service.checkReadiness()).resolves.toEqual({
@@ -66,7 +78,11 @@ describe('HealthService', () => {
       port: 3000,
       usersServiceUrl: new URL('http://users.internal:3002'),
       ordersServiceUrl: new URL('http://orders.internal:3001/api'),
-      recommendationsServiceUrl: new URL('http://recommendations.internal:3004'),
+      recommendationsServiceUrl: new URL(
+        'http://recommendations.internal:3004',
+      ),
+      catalogServiceUrl: new URL('http://catalog.internal:3006'),
+      searchServiceUrl: new URL('http://search.internal:3007'),
     });
 
     await expect(service.checkReadiness()).resolves.toEqual({
