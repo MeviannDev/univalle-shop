@@ -25,6 +25,9 @@ describe('catalog and search gateway routes', () => {
         .get('/products/item-1?active=true')
         .expect(200, 'forwarded');
       await request(app.getHttpServer())
+        .get('/categories')
+        .expect(200, 'forwarded');
+      await request(app.getHttpServer())
         .get('/search?q=notebook')
         .expect(200, 'forwarded');
       await request(app.getHttpServer())
@@ -34,6 +37,7 @@ describe('catalog and search gateway routes', () => {
       const urls = fetchMock.mock.calls.map(([url]) => String(url));
       expect(urls).toEqual([
         'http://localhost:3006/products/item-1?active=true',
+        'http://localhost:3006/categories',
         'http://localhost:3007/search?q=notebook',
         'http://localhost:3002/users/me',
       ]);
