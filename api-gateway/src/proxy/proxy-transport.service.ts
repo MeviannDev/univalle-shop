@@ -1,6 +1,8 @@
-import { BadGatewayException, Inject, Injectable } from '@nestjs/common';
-import type { Request } from 'express';
-import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
+import { BadGatewayException, Injectable } from '@nestjs/common';
+import type { Request, Response } from 'express';
+
+type ProxyRequest = Pick<Request, 'originalUrl' | 'method' | 'headers'> &
+  Partial<Pick<Request, 'body'>>;
 
 const REQUEST_HEADERS = [
   'accept',
@@ -8,19 +10,17 @@ const REQUEST_HEADERS = [
   'authorization',
   'content-type',
   'cookie',
-  'idempotency-key',
   'user-agent',
   'x-request-id',
 ];
 
 @Injectable()
-export class UsersProxyService {
-  constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
-
+export class ProxyTransportService {
   async forward(
-    request: Request,
-    serviceUrl: URL = this.config.usersServiceUrl,
-    serviceName = 'Users',
+    request: ProxyRequest,
+    serviceUrl: URL,
+    serviceName: string,
+    forwardIdempotencyKey = false,
   ): Promise<globalThis.Response> {
     const basePath = serviceUrl.pathname.replace(/\/+$/, '');
     const targetUrl = new URL(
@@ -33,6 +33,12 @@ export class UsersProxyService {
       const value = request.headers[name];
       if (typeof value === 'string') headers.set(name, value);
       else if (value) headers.set(name, value.join(', '));
+    }
+
+    if (forwardIdempotencyKey) {
+      const value = request.headers['idempotency-key'];
+      if (typeof value === 'string') headers.set('idempotency-key', value);
+      else if (value) headers.set('idempotency-key', value.join(', '));
     }
 
     const hasBody =
@@ -61,5 +67,26 @@ export class UsersProxyService {
         cause: error,
       });
     }
+  }
+
+  async send(response: Response, upstream: globalThis.Response): Promise<void> {
+    response.status(upstream.status);
+
+    upstream.headers.forEach((value, name) => {
+      if (
+        !['content-encoding', 'content-length', 'transfer-encoding'].includes(
+          name,
+        )
+      ) {
+        response.setHeader(name, value);
+      }
+    });
+
+    if (!upstream.body) {
+      response.end();
+      return;
+    }
+
+    response.end(Buffer.from(await upstream.arrayBuffer()));
   }
 }

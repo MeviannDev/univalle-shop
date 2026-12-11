@@ -2,7 +2,6 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../app.module.js';
-import './register-catalog-search-proxies.js';
 
 describe('catalog and search gateway routes', () => {
   afterEach(() => {

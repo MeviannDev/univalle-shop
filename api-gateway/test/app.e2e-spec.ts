@@ -25,7 +25,11 @@ describe('API Gateway (e2e)', () => {
         port: 3000,
         usersServiceUrl: new URL('http://users.internal:3002'),
         ordersServiceUrl: new URL('http://orders.internal:3001/api'),
-        recommendationsServiceUrl: new URL('http://recommendations.internal:3004'),
+        recommendationsServiceUrl: new URL(
+          'http://recommendations.internal:3004',
+        ),
+        catalogServiceUrl: new URL('http://catalog.internal:3006'),
+        searchServiceUrl: new URL('http://search.internal:3007'),
       })
       .compile();
 
@@ -41,7 +45,10 @@ describe('API Gateway (e2e)', () => {
   });
 
   it.each([
-    ['/orders/order-1?expand=items', 'http://orders.internal:3001/api/orders/order-1?expand=items'],
+    [
+      '/orders/order-1?expand=items',
+      'http://orders.internal:3001/api/orders/order-1?expand=items',
+    ],
     ['/cart/items', 'http://orders.internal:3001/api/cart/items'],
     ['/admin/orders', 'http://orders.internal:3001/api/admin/orders'],
   ])('forwards %s to Orders with its API prefix', async (path, targetUrl) => {

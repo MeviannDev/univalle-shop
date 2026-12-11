@@ -1,22 +1,25 @@
 import { Module } from '@nestjs/common';
 import { createObserveModule } from '@nestjs/observe';
-import { loadAppConfig } from './config/app-config.js';
-import { ConfigModule } from './config/config.module.js';
+import { runtimeConfig } from './config/runtime-config.js';
 import { HealthModule } from './health/health.module.js';
+import { CatalogSearchProxyModule } from './proxy/catalog-search-proxy.module.js';
+import { OrdersProxyModule } from './proxy/orders-proxy.module.js';
+import { RecommendationsProxyModule } from './proxy/recommendations-proxy.module.js';
 import { UsersProxyModule } from './proxy/users-proxy.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
-const config = loadAppConfig();
 
 @Module({
   imports: [
-    ConfigModule,
     HealthModule,
+    CatalogSearchProxyModule,
+    OrdersProxyModule,
+    RecommendationsProxyModule,
     UsersProxyModule,
-    ...(config.observe
+    ...(runtimeConfig.observe
       ? [
           ObserveModule.forRoot({
-            ...config.observe,
+            ...runtimeConfig.observe,
             serviceId: 'api-gateway',
           }),
         ]

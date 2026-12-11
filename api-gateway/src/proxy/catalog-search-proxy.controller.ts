@@ -1,19 +1,22 @@
 import { All, Controller, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { CatalogSearchProxyService } from './catalog-search-proxy.service.js';
+import { ProxyTransportService } from './proxy-transport.service.js';
 
 @Controller()
 export class CatalogSearchProxyController {
-  constructor(private readonly proxyService: CatalogSearchProxyService) {}
+  constructor(
+    private readonly proxyService: CatalogSearchProxyService,
+    private readonly proxyTransport: ProxyTransportService,
+  ) {}
 
   @All(['products', 'products/{*path}'])
   async proxyCatalog(
     @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
-    await this.send(response, () =>
-      this.proxyService.forwardCatalog(request),
-    );
+    const upstream = await this.proxyService.forwardCatalog(request);
+    await this.proxyTransport.send(response, upstream);
   }
 
   @All(['search', 'search/{*path}'])
@@ -21,33 +24,7 @@ export class CatalogSearchProxyController {
     @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
-    await this.send(response, () =>
-      this.proxyService.forwardSearch(request),
-    );
-  }
-
-  private async send(
-    response: Response,
-    forward: () => Promise<globalThis.Response>,
-  ): Promise<void> {
-    const upstream = await forward();
-    response.status(upstream.status);
-
-    upstream.headers.forEach((value, name) => {
-      if (
-        !['content-encoding', 'content-length', 'transfer-encoding'].includes(
-          name,
-        )
-      ) {
-        response.setHeader(name, value);
-      }
-    });
-
-    if (!upstream.body) {
-      response.end();
-      return;
-    }
-
-    response.end(Buffer.from(await upstream.arrayBuffer()));
+    const upstream = await this.proxyService.forwardSearch(request);
+    await this.proxyTransport.send(response, upstream);
   }
 }
