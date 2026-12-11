@@ -145,6 +145,122 @@
   font-size: 11px;
 }
 
+.catalog-tag-manager {
+  display: grid;
+  gap: 18px;
+  margin-bottom: 28px;
+  padding: 20px;
+  background: #f7f4ee;
+  border: 1px solid #e7e1d7;
+  border-radius: 8px;
+}
+
+.catalog-tag-manager h3 {
+  margin: 5px 0 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+
+.catalog-tag-create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.catalog-tag-create label,
+.catalog-tag-selector {
+  display: grid;
+  gap: 7px;
+  color: #514d48;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.catalog-tag-create input {
+  width: 100%;
+  min-height: 43px;
+  padding: 11px 12px;
+  color: var(--color-ink);
+  background: #fff;
+  border: 1px solid #dcd7cf;
+  border-radius: 5px;
+  font: inherit;
+}
+
+.catalog-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalog-tag-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  background: #fff;
+  border: 1px solid #ddd7cd;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.catalog-tag-delete {
+  padding: 3px 7px;
+  color: var(--color-red-dark);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.catalog-tag-delete:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.catalog-tag-status {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.catalog-tag-selector {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.catalog-tag-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.catalog-tag-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #fff;
+  border: 1px solid #ddd7cd;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.catalog-tag-options input {
+  width: auto;
+  min-height: auto;
+  accent-color: var(--color-red);
+}
+
 .catalog-admin-logout {
   padding: 5px 0;
   color: var(--color-red-dark);
@@ -656,6 +772,10 @@
   }
 
   .catalog-product-form {
+    grid-template-columns: 1fr;
+  }
+
+  .catalog-tag-create {
     grid-template-columns: 1fr;
   }
 

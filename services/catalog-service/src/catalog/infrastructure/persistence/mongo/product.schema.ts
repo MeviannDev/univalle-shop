@@ -18,6 +18,9 @@ export class ProductSchema {
   category!: string;
 
   @Prop({ type: [String], default: [] })
+  tags!: string[];
+
+  @Prop({ type: [String], default: [] })
   images!: string[];
 
   @Prop({ required: true, min: 0, validate: Number.isInteger })

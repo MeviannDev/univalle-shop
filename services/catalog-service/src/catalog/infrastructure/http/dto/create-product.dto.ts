@@ -6,6 +6,7 @@ import {
   IsInt,
   IsNumber,
   IsOptional,
+  IsMongoId,
   IsString,
   Min,
   MinLength,
@@ -31,6 +32,15 @@ export class CreateProductDto {
   @IsString()
   @MinLength(1)
   category!: string;
+
+  @ApiPropertyOptional({
+    type: [String],
+    example: ['665a1c42e249b316a38f0201'],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsMongoId({ each: true })
+  tags?: string[];
 
   @ApiProperty({
     type: [String],
@@ -76,6 +86,15 @@ export class UpdateProductDto {
   @IsString()
   @MinLength(1)
   category?: string;
+
+  @ApiPropertyOptional({
+    type: [String],
+    example: ['665a1c42e249b316a38f0201'],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsMongoId({ each: true })
+  tags?: string[];
 
   @ApiPropertyOptional({
     type: [String],

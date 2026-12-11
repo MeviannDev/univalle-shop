@@ -161,6 +161,7 @@ export class MongoProductRepository implements ProductRepository {
       description: document.description,
       price: document.price,
       category: document.category,
+      tags: document.tags,
       images: document.images,
       stock: document.stock,
       active: document.active,
