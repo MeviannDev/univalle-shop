@@ -83,10 +83,6 @@ La validación de entrada rechaza campos no permitidos y datos inválidos.
 | `GET`    | `/products/:id` | Consultar producto      |
 | `PATCH`  | `/products/:id` | Actualizar parcialmente |
 | `DELETE` | `/products/:id` | Eliminar producto       |
-| `POST`   | `/tags`         | Crear etiqueta          |
-| `GET`    | `/tags`         | Listar etiquetas        |
-| `DELETE` | `/tags/:id`     | Eliminar etiqueta       |
-| `POST`   | `/tags/reset`    | Restaurar etiquetas     |
 
 Ejemplo de creación:
 
@@ -105,12 +101,6 @@ Ejemplo de creación:
 errores de validación devuelven `400`; los IDs inválidos devuelven `400` y los
 productos inexistentes devuelven `404`. No se puede eliminar un producto con
 reservas pendientes o confirmadas no entregadas; esa operación responde `409`.
-
-Los productos aceptan un arreglo opcional `tags` con IDs de etiquetas existentes.
-Eliminar una etiqueta también la quita de todos los productos asociados.
-`POST /tags/reset` elimina todas las etiquetas y sus asociaciones, pero conserva
-los productos, el inventario y las reservas. Crear, eliminar y restaurar
-etiquetas requiere un JWT de administrador.
 
 ### Contrato consumido por Orders
 

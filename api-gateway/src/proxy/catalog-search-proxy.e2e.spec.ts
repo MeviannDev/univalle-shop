@@ -9,7 +9,7 @@ describe('catalog and search gateway routes', () => {
     vi.unstubAllGlobals();
   });
 
-  it('forwards catalog, tags and search requests and retains the users route', async () => {
+  it('forwards catalog and search requests and retains the users route', async () => {
     const fetchMock = vi
       .fn()
       .mockImplementation(() => Promise.resolve(new Response('forwarded')));
@@ -26,9 +26,6 @@ describe('catalog and search gateway routes', () => {
         .get('/products/item-1?active=true')
         .expect(200, 'forwarded');
       await request(app.getHttpServer())
-        .get('/tags')
-        .expect(200, 'forwarded');
-      await request(app.getHttpServer())
         .get('/search?q=notebook')
         .expect(200, 'forwarded');
       await request(app.getHttpServer())
@@ -38,7 +35,6 @@ describe('catalog and search gateway routes', () => {
       const urls = fetchMock.mock.calls.map(([url]) => String(url));
       expect(urls).toEqual([
         'http://localhost:3006/products/item-1?active=true',
-        'http://localhost:3006/tags',
         'http://localhost:3007/search?q=notebook',
         'http://localhost:3002/users/me',
       ]);

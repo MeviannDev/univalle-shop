@@ -45,7 +45,6 @@ describe('AppController (e2e)', () => {
         },
       },
     });
-
     expect(document.paths['/products/{id}']?.patch?.requestBody).toMatchObject({
       content: {
         'application/json': {
@@ -57,17 +56,6 @@ describe('AppController (e2e)', () => {
         },
       },
     });
-  });
-
-  it('documents tag create, delete and reset operations', () => {
-    const document = SwaggerModule.createDocument(
-      app,
-      new DocumentBuilder().setTitle('Univalle Shop').setVersion('1.0').build(),
-    );
-
-    expect(document.paths['/tags']?.post).toBeDefined();
-    expect(document.paths['/tags/{id}']?.delete).toBeDefined();
-    expect(document.paths['/tags/reset']?.post).toBeDefined();
   });
 
   afterEach(async () => {

@@ -4,7 +4,6 @@ export interface Product {
   description: string
   price: number
   category: string
-  tags: string[]
   images: string[]
   stock: number
   active: boolean
@@ -15,15 +14,8 @@ export interface CreateProductInput {
   description: string
   price: number
   category: string
-  tags: string[]
   images: string[]
   stock: number
-}
-
-export interface CatalogTag {
-  id: string
-  name: string
-  slug: string
 }
 
 export function normalizeCategory(category: string): string {
@@ -50,9 +42,6 @@ function isProduct(value: unknown): value is Product {
     typeof product.description === 'string' &&
     typeof product.price === 'number' &&
     typeof product.category === 'string' &&
-    (!('tags' in product) ||
-      (Array.isArray(product.tags) &&
-        product.tags.every((tag) => typeof tag === 'string'))) &&
     Array.isArray(product.images) &&
     product.images.every((image) => typeof image === 'string') &&
     typeof product.stock === 'number' &&
@@ -76,7 +65,6 @@ export async function getCatalogProducts(
   return data.map((product) => ({
     ...product,
     category: normalizeCategory(product.category),
-    tags: product.tags ?? [],
   }))
 }
 
@@ -116,106 +104,5 @@ export async function createCatalogProduct(
   return {
     ...data,
     category: normalizeCategory(data.category),
-    tags: data.tags ?? [],
-  }
-}
-
-function isCatalogTag(value: unknown): value is CatalogTag {
-  if (typeof value !== 'object' || value === null) return false
-  const tag = value as Record<string, unknown>
-  return (
-    typeof tag.id === 'string' &&
-    typeof tag.name === 'string' &&
-    typeof tag.slug === 'string'
-  )
-}
-
-function getApiErrorMessage(body: unknown, fallback: string): string {
-  if (
-    typeof body === 'object' &&
-    body !== null &&
-    'message' in body &&
-    typeof body.message === 'string'
-  ) {
-    return body.message
-  }
-  return fallback
-}
-
-export async function getCatalogTags(
-  signal?: AbortSignal,
-): Promise<CatalogTag[]> {
-  const response = await fetch('/tags', { signal })
-  if (!response.ok) {
-    throw new Error(`No fue posible cargar las etiquetas (${response.status}).`)
-  }
-  const data: unknown = await response.json()
-  if (!Array.isArray(data) || !data.every(isCatalogTag)) {
-    throw new Error('La respuesta de etiquetas tiene un formato inesperado.')
-  }
-  return data
-}
-
-export async function createCatalogTag(
-  name: string,
-  accessToken: string,
-): Promise<CatalogTag> {
-  const response = await fetch('/tags', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify({ name }),
-  })
-  const body: unknown = await response.json().catch(() => null)
-  if (!response.ok) {
-    throw new Error(
-      getApiErrorMessage(
-        body,
-        `No fue posible crear la etiqueta (${response.status}).`,
-      ),
-    )
-  }
-  if (!isCatalogTag(body)) {
-    throw new Error('La respuesta de creación de etiqueta no es válida.')
-  }
-  return body
-}
-
-export async function deleteCatalogTag(
-  id: string,
-  accessToken: string,
-): Promise<void> {
-  const response = await fetch(`/tags/${id}`, {
-    method: 'DELETE',
-    headers: { authorization: `Bearer ${accessToken}` },
-  })
-  if (!response.ok) {
-    const body: unknown = await response.json().catch(() => null)
-    throw new Error(
-      getApiErrorMessage(
-        body,
-        `No fue posible eliminar la etiqueta (${response.status}).`,
-      ),
-    )
-  }
-}
-
-export async function resetCatalogTags(
-  accessToken: string,
-): Promise<void> {
-  const response = await fetch('/tags/reset', {
-    method: 'POST',
-    headers: { authorization: `Bearer ${accessToken}` },
-  })
-  if (!response.ok) {
-    const body: unknown = await response.json().catch(() => null)
-    throw new Error(
-      getApiErrorMessage(
-        body,
-        `No fue posible restaurar las etiquetas (${response.status}).`,
-      ),
-    )
   }
 }

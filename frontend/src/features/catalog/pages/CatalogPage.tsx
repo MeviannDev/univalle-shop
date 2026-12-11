@@ -6,15 +6,10 @@ import {
   type FormEvent,
 } from 'react'
 import {
-  createCatalogTag,
   createCatalogProduct,
-  deleteCatalogTag,
   formatCategory,
   getCatalogProducts,
-  getCatalogTags,
   normalizeCategory,
-  resetCatalogTags,
-  type CatalogTag,
   type CreateProductInput,
   type Product,
 } from '../api/catalog-api'
@@ -118,13 +113,6 @@ export function CatalogPage() {
     authState.status === 'authenticated' && authState.user.role === 'ADMIN'
   const [products, setProducts] = useState<Product[]>([])
   const [existingCategories, setExistingCategories] = useState<string[]>([])
-  const [tags, setTags] = useState<CatalogTag[]>([])
-  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
-  const [tagName, setTagName] = useState('')
-  const [tagsLoading, setTagsLoading] = useState(false)
-  const [tagAction, setTagAction] = useState('')
-  const [tagError, setTagError] = useState('')
-  const [tagSuccess, setTagSuccess] = useState('')
   const [categoryInput, setCategoryInput] = useState('')
   const [categorySuggestionsOpen, setCategorySuggestionsOpen] = useState(false)
   const [activeCategorySuggestion, setActiveCategorySuggestion] = useState(-1)
@@ -218,36 +206,6 @@ export function CatalogPage() {
     void loadProducts()
     return () => controller.abort()
   }, [reloadKey])
-
-  useEffect(() => {
-    if (!adminToken) {
-      return
-    }
-
-    const controller = new AbortController()
-    // oxlint-disable-next-line react/set-state-in-effect
-    setTagsLoading(true)
-    // oxlint-disable-next-line react/set-state-in-effect
-    setTagError('')
-    void getCatalogTags(controller.signal)
-      .then((catalogTags) => {
-        if (!controller.signal.aborted) setTags(catalogTags)
-      })
-      .catch((loadError: unknown) => {
-        if (!controller.signal.aborted) {
-          setTagError(
-            loadError instanceof Error
-              ? loadError.message
-              : 'No fue posible cargar las etiquetas.',
-          )
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setTagsLoading(false)
-      })
-
-    return () => controller.abort()
-  }, [adminToken])
 
   useEffect(() => {
     const query = search.trim()
@@ -377,7 +335,6 @@ export function CatalogPage() {
       name: String(formData.get('name')).trim(),
       description: String(formData.get('description')).trim(),
       category: String(formData.get('category')).trim(),
-      tags: selectedTagIds,
       price: Number(formData.get('price')),
       stock: Number(formData.get('stock')),
       images: String(formData.get('images'))
@@ -397,7 +354,6 @@ export function CatalogPage() {
         ...currentCategories,
       ])
       setCategoryInput('')
-      setSelectedTagIds([])
       setCategorySuggestionsOpen(false)
       setActiveCategorySuggestion(-1)
       setSearch('')
@@ -447,93 +403,6 @@ export function CatalogPage() {
     setAdminToken('')
     setCreateError('')
     setCreateSuccess('')
-    setTagError('')
-    setTagSuccess('')
-  }
-
-  async function handleCreateTag(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setTagAction('create')
-    setTagError('')
-    setTagSuccess('')
-    try {
-      const createdTag = await createCatalogTag(tagName.trim(), adminToken)
-      setTags((currentTags) =>
-        [...currentTags.filter((tag) => tag.id !== createdTag.id), createdTag]
-          .sort((left, right) => left.name.localeCompare(right.name, 'es')),
-      )
-      setTagName('')
-      setTagSuccess(`La etiqueta “${createdTag.name}” fue creada.`)
-    } catch (createTagError) {
-      setTagError(
-        createTagError instanceof Error
-          ? createTagError.message
-          : 'No fue posible crear la etiqueta.',
-      )
-    } finally {
-      setTagAction('')
-    }
-  }
-
-  async function handleDeleteTag(tag: CatalogTag) {
-    if (!window.confirm(`¿Eliminar la etiqueta “${tag.name}”?`)) return
-    setTagAction(`delete-${tag.id}`)
-    setTagError('')
-    setTagSuccess('')
-    try {
-      await deleteCatalogTag(tag.id, adminToken)
-      setTags((currentTags) =>
-        currentTags.filter((currentTag) => currentTag.id !== tag.id),
-      )
-      setSelectedTagIds((currentIds) =>
-        currentIds.filter((id) => id !== tag.id),
-      )
-      setProducts((currentProducts) =>
-        currentProducts.map((product) => ({
-          ...product,
-          tags: product.tags.filter((id) => id !== tag.id),
-        })),
-      )
-      setTagSuccess(`La etiqueta “${tag.name}” fue eliminada.`)
-    } catch (deleteTagError) {
-      setTagError(
-        deleteTagError instanceof Error
-          ? deleteTagError.message
-          : 'No fue posible eliminar la etiqueta.',
-      )
-    } finally {
-      setTagAction('')
-    }
-  }
-
-  async function handleResetTags() {
-    if (
-      !window.confirm(
-        '¿Restaurar todas las etiquetas al estado base? Los productos se conservarán.',
-      )
-    ) {
-      return
-    }
-    setTagAction('reset')
-    setTagError('')
-    setTagSuccess('')
-    try {
-      await resetCatalogTags(adminToken)
-      setTags([])
-      setSelectedTagIds([])
-      setProducts((currentProducts) =>
-        currentProducts.map((product) => ({ ...product, tags: [] })),
-      )
-      setTagSuccess('Las etiquetas fueron restauradas al estado base.')
-    } catch (resetTagError) {
-      setTagError(
-        resetTagError instanceof Error
-          ? resetTagError.message
-          : 'No fue posible restaurar las etiquetas.',
-      )
-    } finally {
-      setTagAction('')
-    }
   }
 
   async function handleAddToCart(product: Product) {
@@ -687,90 +556,6 @@ export function CatalogPage() {
                         Cerrar sesión
                       </button>
                     </div>
-                    <section
-                      className="catalog-tag-manager"
-                      aria-labelledby="catalog-tag-manager-title"
-                    >
-                      <div>
-                        <p className="eyebrow">Etiquetas</p>
-                        <h3 id="catalog-tag-manager-title">
-                          Gestiona las etiquetas del catálogo.
-                        </h3>
-                      </div>
-                      <form
-                        className="catalog-tag-create"
-                        onSubmit={handleCreateTag}
-                      >
-                        <label>
-                          Nueva etiqueta
-                          <input
-                            type="text"
-                            value={tagName}
-                            onChange={(event) => setTagName(event.target.value)}
-                            minLength={1}
-                            maxLength={80}
-                            required
-                          />
-                        </label>
-                        <button
-                          className="button button-primary"
-                          type="submit"
-                          disabled={tagAction === 'create'}
-                        >
-                          {tagAction === 'create'
-                            ? 'Creando...'
-                            : 'Crear etiqueta'}
-                        </button>
-                      </form>
-                      {tagError && (
-                        <p className="catalog-form-feedback is-error" role="alert">
-                          {tagError}
-                        </p>
-                      )}
-                      {tagSuccess && (
-                        <p
-                          className="catalog-form-feedback is-success"
-                          role="status"
-                        >
-                          {tagSuccess}
-                        </p>
-                      )}
-                      {tagsLoading ? (
-                        <p className="catalog-tag-status">Cargando etiquetas...</p>
-                      ) : tags.length ? (
-                        <ul className="catalog-tag-list">
-                          {tags.map((tag) => (
-                            <li key={tag.id}>
-                              <span>{tag.name}</span>
-                              <button
-                                className="catalog-tag-delete"
-                                type="button"
-                                disabled={tagAction === `delete-${tag.id}`}
-                                onClick={() => void handleDeleteTag(tag)}
-                              >
-                                {tagAction === `delete-${tag.id}`
-                                  ? 'Eliminando...'
-                                  : 'Eliminar'}
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="catalog-tag-status">
-                          No hay etiquetas creadas.
-                        </p>
-                      )}
-                      <button
-                        className="button button-outline"
-                        type="button"
-                        disabled={tagAction === 'reset'}
-                        onClick={() => void handleResetTags()}
-                      >
-                        {tagAction === 'reset'
-                          ? 'Restaurando...'
-                          : 'Restaurar etiquetas'}
-                      </button>
-                    </section>
                     <form
                       className="catalog-product-form"
                       onSubmit={handleCreateProduct}
@@ -917,35 +702,6 @@ export function CatalogPage() {
                           Elige una categoría o escribe para crearla.
                         </span>
                       </label>
-                      <fieldset className="catalog-tag-selector catalog-form-wide">
-                        <legend>Etiquetas</legend>
-                        {tags.length ? (
-                          <div className="catalog-tag-options">
-                            {tags.map((tag) => (
-                              <label key={tag.id}>
-                                <input
-                                  type="checkbox"
-                                  checked={selectedTagIds.includes(tag.id)}
-                                  onChange={(event) => {
-                                    setSelectedTagIds((currentIds) =>
-                                      event.target.checked
-                                        ? [...currentIds, tag.id]
-                                        : currentIds.filter(
-                                            (id) => id !== tag.id,
-                                          ),
-                                    )
-                                  }}
-                                />
-                                {tag.name}
-                              </label>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className="catalog-field-hint">
-                            Crea etiquetas arriba para asociarlas al producto.
-                          </span>
-                        )}
-                      </fieldset>
                       <label className="catalog-form-wide">
                         Descripción
                         <textarea

@@ -16,16 +16,6 @@ export class CatalogSearchProxyController {
     );
   }
 
-  @All(['tags', 'tags/{*path}'])
-  async proxyTags(
-    @Req() request: Request,
-    @Res() response: Response,
-  ): Promise<void> {
-    await this.send(response, () =>
-      this.proxyService.forwardCatalog(request),
-    );
-  }
-
   @All(['search', 'search/{*path}'])
   async proxySearch(
     @Req() request: Request,

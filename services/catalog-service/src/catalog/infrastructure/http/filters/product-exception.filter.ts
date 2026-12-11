@@ -17,11 +17,6 @@ import {
   InventoryReservationConflictError,
   InventoryReservationNotFoundError,
 } from '../../../domain/inventory-reservation.js';
-import {
-  InvalidTagError,
-  TagAlreadyExistsError,
-  TagNotFoundError,
-} from '../../../domain/tag.js';
 
 @Catch(
   ProductNotFoundError,
@@ -30,9 +25,6 @@ import {
   InsufficientStockError,
   InventoryReservationConflictError,
   InventoryReservationNotFoundError,
-  InvalidTagError,
-  TagAlreadyExistsError,
-  TagNotFoundError,
 )
 export class ProductExceptionFilter implements ExceptionFilter {
   catch(
@@ -42,23 +34,18 @@ export class ProductExceptionFilter implements ExceptionFilter {
       | ProductHasActiveReservationsError
       | InsufficientStockError
       | InventoryReservationConflictError
-      | InventoryReservationNotFoundError
-      | InvalidTagError
-      | TagAlreadyExistsError
-      | TagNotFoundError,
+      | InventoryReservationNotFoundError,
     host: ArgumentsHost,
   ): void {
     const response = host.switchToHttp().getResponse<Response>();
     const request = host.switchToHttp().getRequest<Request>();
     const httpException =
       exception instanceof ProductNotFoundError ||
-      exception instanceof InventoryReservationNotFoundError ||
-      exception instanceof TagNotFoundError
+      exception instanceof InventoryReservationNotFoundError
         ? new NotFoundException(exception.message)
         : exception instanceof ProductHasActiveReservationsError ||
             exception instanceof InsufficientStockError ||
-            exception instanceof InventoryReservationConflictError ||
-            exception instanceof TagAlreadyExistsError
+            exception instanceof InventoryReservationConflictError
           ? new ConflictException(exception.message)
           : new BadRequestException(exception.message);
 

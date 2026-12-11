@@ -4,7 +4,6 @@ export interface ProductProps {
   description: string;
   price: number;
   category: string;
-  tags?: string[];
   images: string[];
   stock: number;
   active?: boolean;
@@ -14,9 +13,8 @@ export interface ProductProps {
 
 export type CreateProductData = Omit<
   ProductProps,
-  'id' | 'tags' | 'active' | 'createdAt' | 'updatedAt'
+  'id' | 'active' | 'createdAt' | 'updatedAt'
 > & {
-  tags?: string[];
   active?: boolean;
 };
 
@@ -39,7 +37,6 @@ export class Product {
   readonly description: string;
   readonly price: number;
   readonly category: string;
-  readonly tags: string[];
   readonly images: string[];
   readonly stock: number;
   readonly active: boolean;
@@ -71,7 +68,6 @@ export class Product {
     this.description = props.description.trim();
     this.price = props.price;
     this.category = normalizeCategory(props.category);
-    this.tags = [...new Set(props.tags ?? [])];
     this.images = [...props.images];
     this.stock = props.stock;
     this.active = props.active ?? true;
