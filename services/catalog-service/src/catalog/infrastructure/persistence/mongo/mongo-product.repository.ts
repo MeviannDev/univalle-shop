@@ -18,6 +18,7 @@ import {
   SearchIndexOutboxStatus,
   type SearchIndexOutboxDocument,
 } from './search-index-outbox.schema.js';
+import { CategorySchema, type CategoryDocument } from './category.schema.js';
 
 @Injectable()
 export class MongoProductRepository implements ProductRepository {
@@ -28,6 +29,8 @@ export class MongoProductRepository implements ProductRepository {
     private readonly reservationModel: Model<InventoryReservationDocument>,
     @InjectModel(SearchIndexOutboxSchema.name)
     private readonly searchIndexOutboxModel: Model<SearchIndexOutboxDocument>,
+    @InjectModel(CategorySchema.name)
+    private readonly categoryModel: Model<CategoryDocument>,
     @InjectConnection()
     private readonly connection: Connection,
   ) {}
@@ -43,6 +46,11 @@ export class MongoProductRepository implements ProductRepository {
           throw new Error('Catalog no pudo registrar el producto.');
         }
 
+        await this.categoryModel.updateOne(
+          { name: data.category },
+          { $setOnInsert: { name: data.category } },
+          { upsert: true, session },
+        );
         await this.enqueueSearchSync(created._id.toString(), session);
         document = created;
       });
@@ -85,6 +93,13 @@ export class MongoProductRepository implements ProductRepository {
           .exec();
 
         if (document) {
+          if (data.category) {
+            await this.categoryModel.updateOne(
+              { name: data.category },
+              { $setOnInsert: { name: data.category } },
+              { upsert: true, session },
+            );
+          }
           await this.enqueueSearchSync(id, session);
         }
       });

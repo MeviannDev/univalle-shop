@@ -10,7 +10,7 @@ export class CatalogSearchProxyController {
     private readonly proxyTransport: ProxyTransportService,
   ) {}
 
-  @All(['products', 'products/{*path}'])
+  @All(['products', 'products/{*path}', 'categories', 'categories/{*path}'])
   async proxyCatalog(
     @Req() request: Request,
     @Res() response: Response,

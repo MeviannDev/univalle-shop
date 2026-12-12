@@ -6,8 +6,11 @@ import {
   type FormEvent,
 } from 'react'
 import {
+  createCatalogCategory,
   createCatalogProduct,
+  deleteCatalogCategory,
   formatCategory,
+  getCatalogCategories,
   getCatalogProducts,
   normalizeCategory,
   type CreateProductInput,
@@ -125,6 +128,11 @@ export function CatalogPage() {
   const [submittingProduct, setSubmittingProduct] = useState(false)
   const [createError, setCreateError] = useState('')
   const [createSuccess, setCreateSuccess] = useState('')
+  const [creatingCategory, setCreatingCategory] = useState(false)
+  const [deletingCategory, setDeletingCategory] = useState('')
+  const [categoryManagementError, setCategoryManagementError] = useState('')
+  const [categoryManagementSuccess, setCategoryManagementSuccess] =
+    useState('')
   const [search, setSearch] = useState('')
   const [searchResults, setSearchResults] =
     useState<SearchProductsResponse | null>(null)
@@ -185,8 +193,11 @@ export function CatalogPage() {
       setError('')
 
       try {
-        const catalogProducts = await getCatalogProducts(controller.signal)
-        setExistingCategories(catalogProducts.map((product) => product.category))
+        const [catalogProducts, catalogCategories] = await Promise.all([
+          getCatalogProducts(controller.signal),
+          getCatalogCategories(controller.signal),
+        ])
+        setExistingCategories(catalogCategories)
         setProducts(catalogProducts.filter((product) => product.active))
       } catch (loadError) {
         if (!controller.signal.aborted) {
@@ -265,6 +276,13 @@ export function CatalogPage() {
     }
     return Array.from(names, ([key, label]) => ({ key, label }))
   }, [existingCategories])
+  const categoriesInUse = useMemo(
+    () =>
+      new Set(
+        products.map((product) => normalizeCategory(product.category)),
+      ),
+    [products],
+  )
   const categorySuggestions = useMemo(() => {
     const query = normalizeCategory(categoryInput)
     const matchingCategories: {
@@ -371,6 +389,77 @@ export function CatalogPage() {
       )
     } finally {
       setSubmittingProduct(false)
+    }
+  }
+
+  async function handleCreateCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const name = String(new FormData(form).get('categoryName')).trim()
+    setCreatingCategory(true)
+    setCategoryManagementError('')
+    setCategoryManagementSuccess('')
+
+    try {
+      const category = await createCatalogCategory(name, adminToken)
+      setExistingCategories((currentCategories) =>
+        Array.from(
+          new Set([
+            category,
+            ...currentCategories.map(normalizeCategory),
+          ]),
+        ),
+      )
+      setCategoryManagementSuccess(
+        `La etiqueta “${formatCategory(category)}” se creó.`,
+      )
+      form.reset()
+    } catch (createCategoryError) {
+      setCategoryManagementError(
+        createCategoryError instanceof Error
+          ? createCategoryError.message
+          : 'Ocurrió un error al crear la etiqueta.',
+      )
+    } finally {
+      setCreatingCategory(false)
+    }
+  }
+
+  async function handleDeleteCategory(category: string) {
+    if (
+      categoriesInUse.has(normalizeCategory(category)) ||
+      !window.confirm(
+        `¿Deseas eliminar la etiqueta "${formatCategory(category)}"?`,
+      )
+    ) {
+      return
+    }
+
+    setDeletingCategory(category)
+    setCategoryManagementError('')
+    setCategoryManagementSuccess('')
+    try {
+      await deleteCatalogCategory(category, adminToken)
+      setExistingCategories((currentCategories) =>
+        currentCategories.filter(
+          (currentCategory) =>
+            normalizeCategory(currentCategory) !== normalizeCategory(category),
+        ),
+      )
+      if (normalizeCategory(selectedCategory) === normalizeCategory(category)) {
+        setSelectedCategory('Todas')
+      }
+      setCategoryManagementSuccess(
+        `La etiqueta “${formatCategory(category)}” se eliminó.`,
+      )
+    } catch (deleteCategoryError) {
+      setCategoryManagementError(
+        deleteCategoryError instanceof Error
+          ? deleteCategoryError.message
+          : 'Ocurrió un error al eliminar la etiqueta.',
+      )
+    } finally {
+      setDeletingCategory('')
     }
   }
 
@@ -556,6 +645,89 @@ export function CatalogPage() {
                         Cerrar sesión
                       </button>
                     </div>
+                    <section
+                      className="catalog-category-manager"
+                      aria-labelledby="category-manager-title"
+                    >
+                      <div>
+                        <h3 id="category-manager-title">Etiquetas</h3>
+                        <p>
+                          Crea etiquetas independientes o elimina las que no
+                          estén asociadas a productos.
+                        </p>
+                      </div>
+                      <form
+                        className="catalog-category-create"
+                        onSubmit={handleCreateCategory}
+                      >
+                        <label>
+                          Nueva etiqueta
+                          <input
+                            name="categoryName"
+                            type="text"
+                            maxLength={80}
+                            required
+                          />
+                        </label>
+                        <button
+                          className="button button-primary"
+                          type="submit"
+                          disabled={creatingCategory}
+                        >
+                          {creatingCategory ? 'Creando...' : 'Crear etiqueta'}
+                        </button>
+                      </form>
+                      {existingCategories.length > 0 && (
+                        <ul className="catalog-category-list">
+                          {existingCategories.map((category) => {
+                            const inUse = categoriesInUse.has(
+                              normalizeCategory(category),
+                            )
+                            return (
+                              <li key={category}>
+                                <span>{formatCategory(category)}</span>
+                                <button
+                                  type="button"
+                                  disabled={
+                                    inUse || deletingCategory === category
+                                  }
+                                  onClick={() =>
+                                    void handleDeleteCategory(category)
+                                  }
+                                  title={
+                                    inUse
+                                      ? 'La etiqueta está asociada a productos.'
+                                      : `Eliminar ${formatCategory(category)}`
+                                  }
+                                >
+                                  {deletingCategory === category
+                                    ? 'Eliminando...'
+                                    : inUse
+                                      ? 'En uso'
+                                      : 'Eliminar'}
+                                </button>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      )}
+                      {categoryManagementError && (
+                        <p
+                          className="catalog-form-feedback is-error"
+                          role="alert"
+                        >
+                          {categoryManagementError}
+                        </p>
+                      )}
+                      {categoryManagementSuccess && (
+                        <p
+                          className="catalog-form-feedback is-success"
+                          role="status"
+                        >
+                          {categoryManagementSuccess}
+                        </p>
+                      )}
+                    </section>
                     <form
                       className="catalog-product-form"
                       onSubmit={handleCreateProduct}
