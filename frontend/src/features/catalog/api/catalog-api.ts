@@ -49,20 +49,6 @@ function isProduct(value: unknown): value is Product {
   )
 }
 
-async function getErrorMessage(
-  response: Response,
-  fallback: string,
-): Promise<string> {
-  const responseBody: unknown = await response.json().catch(() => null)
-  const message =
-    typeof responseBody === 'object' &&
-    responseBody !== null &&
-    'message' in responseBody
-      ? responseBody.message
-      : null
-  return typeof message === 'string' ? message : fallback
-}
-
 export async function getCatalogProducts(
   signal: AbortSignal,
 ): Promise<Product[]> {
@@ -96,11 +82,17 @@ export async function createCatalogProduct(
   })
 
   if (!response.ok) {
+    const responseBody: unknown = await response.json().catch(() => null)
+    const message =
+      typeof responseBody === 'object' &&
+      responseBody !== null &&
+      'message' in responseBody
+        ? responseBody.message
+        : null
     throw new Error(
-      await getErrorMessage(
-        response,
-        `No fue posible agregar el producto (${response.status}).`,
-      ),
+      typeof message === 'string'
+        ? message
+        : `No fue posible agregar el producto (${response.status}).`,
     )
   }
 
@@ -112,78 +104,5 @@ export async function createCatalogProduct(
   return {
     ...data,
     category: normalizeCategory(data.category),
-  }
-}
-
-export async function getCatalogCategories(
-  signal: AbortSignal,
-): Promise<string[]> {
-  const response = await fetch('/categories', { signal })
-  if (!response.ok) {
-    throw new Error(
-      await getErrorMessage(
-        response,
-        `No fue posible cargar las etiquetas (${response.status}).`,
-      ),
-    )
-  }
-
-  const data: unknown = await response.json()
-  if (!Array.isArray(data) || !data.every((item) => typeof item === 'string')) {
-    throw new Error('La respuesta de etiquetas tiene un formato inesperado.')
-  }
-  return data.map(normalizeCategory)
-}
-
-export async function createCatalogCategory(
-  name: string,
-  accessToken: string,
-): Promise<string> {
-  const response = await fetch('/categories', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify({ name }),
-  })
-
-  if (!response.ok) {
-    throw new Error(
-      await getErrorMessage(
-        response,
-        `No fue posible crear la etiqueta (${response.status}).`,
-      ),
-    )
-  }
-
-  const data: unknown = await response.json()
-  if (
-    typeof data !== 'object' ||
-    data === null ||
-    !('name' in data) ||
-    typeof data.name !== 'string'
-  ) {
-    throw new Error('La respuesta de creación de etiqueta es inesperada.')
-  }
-  return normalizeCategory(data.name)
-}
-
-export async function deleteCatalogCategory(
-  name: string,
-  accessToken: string,
-): Promise<void> {
-  const response = await fetch(`/categories/${encodeURIComponent(name)}`, {
-    method: 'DELETE',
-    headers: { authorization: `Bearer ${accessToken}` },
-  })
-
-  if (!response.ok) {
-    throw new Error(
-      await getErrorMessage(
-        response,
-        `No fue posible eliminar la etiqueta (${response.status}).`,
-      ),
-    )
   }
 }

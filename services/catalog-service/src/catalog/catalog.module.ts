@@ -38,19 +38,6 @@ import {
   SearchIndexOutboxSchema,
 } from './infrastructure/persistence/mongo/search-index-outbox.schema.js';
 import { SearchIndexOutboxWorker } from './infrastructure/persistence/mongo/search-index-outbox.worker.js';
-import {
-  CATEGORY_REPOSITORY,
-  type CategoryRepository,
-} from './application/ports/category.repository.js';
-import { CreateCategoryUseCase } from './application/use-cases/create-category.use-case.js';
-import { DeleteCategoryUseCase } from './application/use-cases/delete-category.use-case.js';
-import { ListCategoriesUseCase } from './application/use-cases/list-categories.use-case.js';
-import { CategoriesController } from './infrastructure/http/categories.controller.js';
-import {
-  CategoryMongoSchema,
-  CategorySchema,
-} from './infrastructure/persistence/mongo/category.schema.js';
-import { MongoCategoryRepository } from './infrastructure/persistence/mongo/mongo-category.repository.js';
 
 @Module({
   imports: [
@@ -64,21 +51,15 @@ import { MongoCategoryRepository } from './infrastructure/persistence/mongo/mong
         name: SearchIndexOutboxSchema.name,
         schema: SearchIndexOutboxMongoSchema,
       },
-      { name: CategorySchema.name, schema: CategoryMongoSchema },
     ]),
   ],
-  controllers: [
-    ProductsController,
-    InventoryReservationsController,
-    CategoriesController,
-  ],
+  controllers: [ProductsController, InventoryReservationsController],
   providers: [
     InternalApiKeyGuard,
     AdminJwtGuard,
     ProductExceptionFilter,
     SearchIndexOutboxWorker,
     { provide: PRODUCT_REPOSITORY, useClass: MongoProductRepository },
-    { provide: CATEGORY_REPOSITORY, useClass: MongoCategoryRepository },
     {
       provide: INVENTORY_RESERVATION_REPOSITORY,
       useClass: MongoInventoryReservationRepository,
@@ -142,24 +123,6 @@ import { MongoCategoryRepository } from './infrastructure/persistence/mongo/mong
       useFactory: (products: ProductRepository) =>
         new DeleteProductUseCase(products),
       inject: [PRODUCT_REPOSITORY],
-    },
-    {
-      provide: ListCategoriesUseCase,
-      useFactory: (categories: CategoryRepository) =>
-        new ListCategoriesUseCase(categories),
-      inject: [CATEGORY_REPOSITORY],
-    },
-    {
-      provide: CreateCategoryUseCase,
-      useFactory: (categories: CategoryRepository) =>
-        new CreateCategoryUseCase(categories),
-      inject: [CATEGORY_REPOSITORY],
-    },
-    {
-      provide: DeleteCategoryUseCase,
-      useFactory: (categories: CategoryRepository) =>
-        new DeleteCategoryUseCase(categories),
-      inject: [CATEGORY_REPOSITORY],
     },
   ],
 })

@@ -17,12 +17,6 @@ import {
   InventoryReservationConflictError,
   InventoryReservationNotFoundError,
 } from '../../../domain/inventory-reservation.js';
-import {
-  CategoryAlreadyExistsError,
-  CategoryInUseError,
-  CategoryNotFoundError,
-  InvalidCategoryError,
-} from '../../../domain/category.js';
 
 @Catch(
   ProductNotFoundError,
@@ -31,10 +25,6 @@ import {
   InsufficientStockError,
   InventoryReservationConflictError,
   InventoryReservationNotFoundError,
-  InvalidCategoryError,
-  CategoryAlreadyExistsError,
-  CategoryNotFoundError,
-  CategoryInUseError,
 )
 export class ProductExceptionFilter implements ExceptionFilter {
   catch(
@@ -44,25 +34,18 @@ export class ProductExceptionFilter implements ExceptionFilter {
       | ProductHasActiveReservationsError
       | InsufficientStockError
       | InventoryReservationConflictError
-      | InventoryReservationNotFoundError
-      | InvalidCategoryError
-      | CategoryAlreadyExistsError
-      | CategoryNotFoundError
-      | CategoryInUseError,
+      | InventoryReservationNotFoundError,
     host: ArgumentsHost,
   ): void {
     const response = host.switchToHttp().getResponse<Response>();
     const request = host.switchToHttp().getRequest<Request>();
     const httpException =
       exception instanceof ProductNotFoundError ||
-      exception instanceof InventoryReservationNotFoundError ||
-      exception instanceof CategoryNotFoundError
+      exception instanceof InventoryReservationNotFoundError
         ? new NotFoundException(exception.message)
         : exception instanceof ProductHasActiveReservationsError ||
             exception instanceof InsufficientStockError ||
-            exception instanceof InventoryReservationConflictError ||
-            exception instanceof CategoryAlreadyExistsError ||
-            exception instanceof CategoryInUseError
+            exception instanceof InventoryReservationConflictError
           ? new ConflictException(exception.message)
           : new BadRequestException(exception.message);
 
